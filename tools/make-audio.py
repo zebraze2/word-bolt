@@ -38,6 +38,16 @@ IPA_FIX = {'ɝ': 'ɜɹ'}
 # said-alone pronunciations, stressed the way a teacher says a dictation word
 PRON = {'does': 'dˈʌz.', 'brick': 'bɹˈɪk.', 'chick': 'tʃˈɪk.', 'dish': 'dˈɪʃ.', 'peach': 'pˈitʃ.', 'to': 'tˈuː.', 'snowman': 'snˈoʊmˌæn.', 'cup': 'kˈʌp.', 'pot': 'pˈɑːt.', 'five': 'fˈaɪv.', 'the': 'ðˈʌ.', 'of': 'ˈʌv.', 'puff': 'pˈʌf.', 'hog': 'hˈɑːɡ.', 'pop': 'pˈɑːp.', 'mop': 'mˈɑːp.', 'bop': 'bˈɑːp.', 'hop': 'hˈɑːp.', 'top': 'tˈɑːp.', 'dot': 'dˈɑːt.', 'hot': 'hˈɑːt.', 'lot': 'lˈɑːt.', 'dog': 'dˈɑːɡ.', 'log': 'lˈɑːɡ.', 'jog': 'dʒˈɑːɡ.', 'got': 'ɡˈɑːt.', 'fog': 'fˈɑːɡ.', 'cog': 'kˈɑːɡ.', 'mom': 'mˈɑːm.', 'mob': 'mˈɑːb.', 'job': 'dʒˈɑːb.', 'jot': 'dʒˈɑːt.', 'rob': 'ɹˈɑːb.', 'rod': 'ɹˈɑːd.', 'rot': 'ɹˈɑːt.', 'lob': 'lˈɑːb.', 'cop': 'kˈɑːp.', 'cot': 'kˈɑːt.', 'cod': 'kˈɑːd.', 'bot': 'bˈɑːt.', 'bog': 'bˈɑːɡ.', 'not': 'nˈɑːt.', 'lop': 'lˈɑːp.', 'doc': 'dˈɑːk.'}
 
+# three-letter short-vowel words follow one rule, so they don't each need an entry above
+_C = {'c': 'k', 'g': 'ɡ', 'j': 'dʒ', 'r': 'ɹ'}
+_V = {'i': 'ɪ', 'a': 'æ', 'e': 'ɛ'}
+for c in clips.values():
+    w = c['text']
+    if re.fullmatch(r'[a-z][iae][a-z]', w) and w not in PRON:
+        PRON[w] = f"{_C.get(w[0], w[0])}ˈ{_V[w[1]]}{_C.get(w[2], w[2])}."
+# spellings Whisper may use for the same sound
+SAME = {'red': ['read'], 'led': ['lead'], 'bin': ['been'], 'ten': ['10'], 'fin': ['finn'], 'him': ['hymn'], 'rap': ['wrap'], 'jim': ['gym'], 'ram': ['ramm'], 'mat': ['matt'], 'pat': ['patt'], 'jet': ['jett'], 'tim': ['tim'], 'cat': ['kat'], 'lit': ['litt'], 'net': ['nett'], 'did': ['didd'], 'tan': ['tann'], 'dot': ['']}
+
 def speed_for(cid):
     if cid.startswith('w_'): return 1.0    # slowing single words down distorts them (checked with Whisper)
     if cid.startswith('s_'): return 0.9
@@ -83,17 +93,20 @@ def heard(s, sr):
     a = resample_poly(tidy(s, sr), 2, 3).astype(np.float32)
     a = np.concatenate([np.zeros(8000, np.float32), a, np.zeros(8000, np.float32)])
     segs, _ = whisper.transcribe(a, language='en', beam_size=5)
-    return re.sub(r"[^a-z' ]", '', ' '.join(x.text for x in segs).lower()).strip()
+    return re.sub(r"[^a-z0-9' ]", '', ' '.join(x.text for x in segs).lower()).strip()
 
 def best_take(word, first, sr):
     """same voice, tiny variations in phrasing/speed; keep the first Whisper hears as the word"""
-    if heard(first, sr) == word: return first
+    ok = {word, *SAME.get(word, [])}
+    got = [heard(first, sr)]
+    if got[0] in ok: return first
     if word in PRON:
         for sp in [0.95, 1.08, 0.9, 1.15, 0.85]:
             s, _ = kokoro.create(PRON[word], voice=args.voice, speed=sp, lang='en-us', is_phonemes=True)
-            if heard(s, sr) == word:
+            got.append(heard(s, sr))
+            if got[-1] in ok:
                 print(f'    {word}: using /{PRON[word]}/ @ {sp}', flush=True); return s
-        print(f'    {word}: no variation passed, keeping /{PRON[word]}/', flush=True)
+        print(f'    {word}: no variation passed (heard {got}), keeping /{PRON[word]}/', flush=True)
         return first
     for say, sp in [(word, 1.0), (word + '!', 1.0), (word + '.', 1.08), (word + '.', 0.95), (word.capitalize() + '.', 1.0),
                     (word + ',', 1.0), (word + '...', 1.0), (word + '.', 1.15)]:

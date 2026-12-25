@@ -1,4 +1,10 @@
 // Word Bolt — drawings (Toy Workshop style). Everything is inline SVG.
+// The shared pieces and the short-o floor are here; later floors add to them from more-art.js and worlds.js.
+import { BOT_PARTS, MORE_PICS, MORE_CARDS, TRICKS, MORE_SUITS, MORE_EMBLEMS, MORE_BLASTERS, MORE_HATS, MORE_CAPES, MORE_PETS } from './more-art.js';
+import { MORE_SCENES } from './worlds.js';
+export { TRICKS };
+// how high each robot's hat, horns or antenna reaches in its box
+export const BOT_TOP = { tin: -18, fin: -20, pig: 1, big: -16, can: -18, hat: -36, rat: -2, bat: -13, hen: -13, jet: -25, web: 11, rex: -8, top: -24, cat: 0, zig: -16, pop: -22, ram: 4, clock: -31, mega: -9, king: -34 };
 
 export const BOLT = '<svg viewBox="0 0 14 18"><path d="M8 0 L0 10 H6 L4 18 L14 6 H8Z"/></svg>';
 export const HEART = c => `<svg viewBox="0 0 24 22"><path d="M12 21 C-4 10 4 -2 12 5 C20 -2 28 10 12 21Z" fill="${c}"/></svg>`;
@@ -6,17 +12,18 @@ export const STAR = c => `<svg viewBox="0 0 24 24"><path d="M12 1.5l3.2 6.6 7.3 
 export const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#5C6B85"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#5C6B85" stroke-width="2.6" fill="none"/></svg>';
 
 // ---------- robots ----------
-// Drawn in a 150 x 190 box, feet at y = 182. look: {body, head, accent, eyes, tank, box, boss}
+// Drawn in a 150 x 190 box, feet at y = 182. look: {body, head, accent, eyes, tank, box, boss, extra}
 export function botMarkup(L) {
+  const parts = BOT_PARTS[L.extra] || {};
   const eyes = L.eyes === 2
     ? `<circle cx="58" cy="49" r="12" fill="#12304A"/><circle cx="92" cy="49" r="12" fill="#12304A"/>
        <circle class="pupil" cx="58" cy="49" r="5.5" fill="#FF5A4E"/><circle class="pupil" cx="92" cy="49" r="5.5" fill="#FF5A4E"/>
        <circle cx="61" cy="46" r="2.2" fill="#fff"/><circle cx="95" cy="46" r="2.2" fill="#fff"/>`
     : `<circle cx="75" cy="49" r="17" fill="#12304A"/><circle class="pupil" cx="75" cy="49" r="8" fill="#FF5A4E"/><circle cx="79" cy="45" r="3" fill="#fff"/>`;
-  const top = L.boss
+  const top = parts.top || (L.boss
     ? `<path d="M50 30 L36 8" stroke="#3B4A66" stroke-width="5" stroke-linecap="round"/><circle class="antenna" cx="36" cy="8" r="7" fill="#FF5A4E"/>
        <path d="M100 30 L114 8" stroke="#3B4A66" stroke-width="5" stroke-linecap="round"/><circle class="antenna" cx="114" cy="8" r="7" fill="#FF5A4E"/>`
-    : `<line x1="75" y1="24" x2="75" y2="7" stroke="#3B4A66" stroke-width="4"/><circle class="antenna" cx="75" cy="7" r="6.5" fill="#FF5A4E"/>`;
+    : `<line x1="75" y1="24" x2="75" y2="7" stroke="#3B4A66" stroke-width="4"/><circle class="antenna" cx="75" cy="7" r="6.5" fill="#FF5A4E"/>`);
   const tank = L.tank
     ? `<rect x="100" y="56" width="36" height="70" rx="14" fill="${L.accent}"/><rect x="106" y="64" width="24" height="10" rx="5" fill="#2A2438" opacity=".5"/>
        <path d="M118 56 V42 H132" stroke="#3B4A66" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="134" cy="42" r="5" fill="#2A2438"/>` : '';
@@ -25,7 +32,7 @@ export function botMarkup(L) {
   const headRx = L.box ? 10 : 27;
   return `
     <ellipse cx="75" cy="182" rx="62" ry="8" fill="#000" opacity=".12"/>
-    ${top}${tank}
+    ${parts.back || ''}${L.extra ? '' : top}${tank}
     <rect x="2" y="88" width="26" height="15" rx="7.5" fill="${L.accent}"/>
     <path d="M2 84 q-6 11 0 22" stroke="#3B4A66" stroke-width="5" fill="none" stroke-linecap="round"/>
     <rect x="122" y="88" width="26" height="15" rx="7.5" fill="${L.accent}"/>
@@ -43,9 +50,10 @@ export function botMarkup(L) {
     <path class="heart" d="M75 126 C56 112 60 96 75 104 C90 96 94 112 75 126Z" fill="#FF7BA0" opacity="0"/>
     <path class="crack" d="M40 76 L56 96 L48 108 L64 126 M118 80 L104 98 L112 112" stroke="#1D2433" stroke-width="3" fill="none" opacity="0"/>
     <circle cx="30" cy="82" r="3" fill="${L.accent}"/><circle cx="120" cy="82" r="3" fill="${L.accent}"/>
-    <rect x="36" y="22" width="78" height="56" rx="${headRx}" fill="${L.head}"/>
+    <rect x="36" y="22" width="78" height="56" rx="${headRx}" fill="${L.head}"/>${L.extra ? top : ''}
     ${eyes}
-    <rect x="50" y="68" width="50" height="5" rx="2.5" fill="${L.accent}"/>`;
+    <rect x="50" y="68" width="50" height="5" rx="2.5" fill="${L.accent}"/>
+    ${parts.face || ''}`;
 }
 
 // ---------- card pictures ----------
@@ -53,6 +61,7 @@ const COG_SHAPE = '<g fill="#5C6B85"><circle cx="30" cy="30" r="17"/>' +
   [0, 45, 90, 135].map(r => `<rect x="25" y="4" width="10" height="52" rx="2" transform="rotate(${r} 30 30)"/>`).join('') +
   '</g><circle cx="30" cy="30" r="7" fill="#E3F5D6"/>';
 export const CARD_ART = {
+  ...MORE_CARDS,
   bop: '<svg viewBox="0 0 60 60"><path d="M30 4 L36 20 L54 14 L42 28 L56 40 L38 38 L36 56 L28 42 L14 54 L18 36 L2 30 L18 24 L10 8 L26 18Z" fill="#E2483D"/><circle cx="30" cy="30" r="8" fill="#FFD23F"/></svg>',
   hop: '<svg viewBox="0 0 60 60"><path d="M8 48 Q30 0 52 48" fill="none" stroke="#2563EB" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 9"/><path d="M44 40 L52 50 L56 38" fill="none" stroke="#2563EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="50" width="16" height="6" rx="3" fill="#2C3E66"/></svg>',
   pop: '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="17" fill="none" stroke="#E2483D" stroke-width="5" stroke-dasharray="7 5"/><path d="M30 2v10M30 48v10M2 30h10M48 30h10M10 10l7 7M43 43l7 7M50 10l-7 7M17 43l-7 7" stroke="#E2483D" stroke-width="5" stroke-linecap="round"/></svg>',
@@ -71,6 +80,7 @@ export const FX_ICON = {
 
 // ---------- word pictures (boss "read it yourself" questions) ----------
 export const PICS = {
+  ...MORE_PICS,
   dog: `<svg viewBox="0 0 100 100"><ellipse cx="52" cy="62" rx="26" ry="16" fill="#C88A4F"/><rect x="32" y="70" width="8" height="20" rx="4" fill="#A86F3A"/><rect x="62" y="70" width="8" height="20" rx="4" fill="#A86F3A"/>
     <path d="M76 56 q14 -14 12 -24" stroke="#C88A4F" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="28" cy="44" r="17" fill="#C88A4F"/>
     <path d="M16 34 q-8 14 2 24 q4 -10 6 -20z" fill="#7A4E26"/><ellipse cx="13" cy="50" rx="6" ry="5" fill="#C88A4F"/><circle cx="8" cy="48" r="3.5" fill="#1D2433"/><circle cx="26" cy="40" r="3" fill="#1D2433"/></svg>`,
@@ -92,8 +102,9 @@ export const PICS = {
 // ---------- the hero ----------
 // Drawn in a 140 x 160 box, feet at y = 150. wear: {suit, helmet, gauntlet, cape, pet}
 // (old saves use helmet: true for the rocket helmet and cape: true for the red cape)
-export const SUITS = { orange: '#FF8A3D', blue: '#3B82F6', red: '#E2483D', green: '#34B36B', purple: '#8B5CF6', pink: '#F472B6' };
+export const SUITS = { orange: '#FF8A3D', blue: '#3B82F6', red: '#E2483D', green: '#34B36B', purple: '#8B5CF6', pink: '#F472B6', ...MORE_SUITS };
 const EMBLEM = {
+  ...MORE_EMBLEMS,
   blue: '<path d="M44 66 L38 80 H46 L42 92 L54 76 H46 L50 66Z" fill="#FFC531"/>',
   red: '<path d="M49 66 l3.6 7.4 8.1 1.1-5.9 5.7 1.4 8-7.2-3.8-7.2 3.8 1.4-8-5.9-5.7 8.1-1.1z" fill="#FFE27A"/>',
   green: '<path d="M40 90 C40 72 54 66 60 66 C60 80 52 90 40 90Z" fill="#B8F5C9"/><path d="M41 89 L56 70" stroke="#1F7A48" stroke-width="2"/>',
@@ -101,6 +112,7 @@ const EMBLEM = {
   pink: '<path d="M49 90 C36 81 38 68 45 68 C47 68 49 70 49 72 C49 70 51 68 53 68 C60 68 62 81 49 90Z" fill="#fff"/>',
 };
 export const BLASTERS = {
+  ...MORE_BLASTERS,
   spark: { body: '#FFC531', edge: '#C98D00', glow: '#FFE27A', tip: '#FFF7D1', beam: '#FFC531' },
   laser: { body: '#2A3550', edge: '#3BD48B', glow: '#7CF5B5', tip: '#3BD48B', beam: '#3BD48B' },
   ice: { body: '#BDEBFF', edge: '#3AA0D8', glow: '#8FE3FF', tip: '#fff', beam: '#5CC8FF' },
@@ -109,6 +121,7 @@ export const BLASTERS = {
 };
 const CAPES = { red: ['#E2483D', '#B5302A'], blue: ['#2563EB', '#1A47B0'], purple: ['#7C3AED', '#5521B5'], rainbow: ['url(#capeRbw)', '#8B5CF6'] };
 const HATS = {
+  ...MORE_HATS,
   rocket: `<path d="M45 8 L50 -10 L55 8Z" fill="#E2483D"/><path d="M19 34 C19 2 79 2 79 34 Z" fill="#EEF2F8" stroke="#B9C4D6" stroke-width="2"/>
     <rect x="22" y="24" width="54" height="9" rx="4.5" fill="#2563EB"/><circle cx="30" cy="16" r="3" fill="#FFC531"/><circle cx="68" cy="16" r="3" fill="#FFC531"/>`,
   crown: `<path d="M24 24 L22 2 L34 13 L42 -4 L49 10 L56 -4 L64 13 L76 2 L74 24Z" fill="#FFC531" stroke="#C98D00" stroke-width="2" stroke-linejoin="round"/>
@@ -124,6 +137,7 @@ const HATS = {
     <circle cx="49" cy="3" r="3" fill="#B5302A"/><path d="M40 12 L49 4 L58 12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`,
 };
 const PETS = {
+  ...MORE_PETS,
   pup: `<g transform="translate(100,116)"><ellipse cx="20" cy="35" rx="20" ry="3.5" fill="#000" opacity=".12"/>
     <path d="M36 14 L44 6" stroke="#8A97AD" stroke-width="3" stroke-linecap="round"/>
     <rect x="6" y="14" width="32" height="16" rx="7" fill="#B9C4D6"/><rect x="9" y="28" width="6" height="7" rx="2" fill="#5B6B85"/><rect x="29" y="28" width="6" height="7" rx="2" fill="#5B6B85"/>
@@ -144,7 +158,7 @@ export function heroMarkup(w = {}) {
   const capeName = w.cape === true ? 'red' : w.cape;
   const bl = BLASTERS[w.gauntlet] || BLASTERS.spark;
   const cc = CAPES[capeName];
-  const cape = cc ? `<defs><linearGradient id="capeRbw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2483D"/><stop offset=".25" stop-color="#FFC531"/><stop offset=".5" stop-color="#34B36B"/><stop offset=".75" stop-color="#3B82F6"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
+  const cape = MORE_CAPES[capeName] ? `<defs></defs>${MORE_CAPES[capeName]}` : cc ? `<defs><linearGradient id="capeRbw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2483D"/><stop offset=".25" stop-color="#FFC531"/><stop offset=".5" stop-color="#34B36B"/><stop offset=".75" stop-color="#3B82F6"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
     <path d="M30 64 C8 92 4 128 10 150 L44 140 L56 66Z" fill="${cc[0]}"/><path d="M30 64 C14 96 12 124 16 146" stroke="${cc[1]}" stroke-width="3" fill="none"/>
     ${capeName === 'purple' ? '<circle cx="22" cy="104" r="2.6" fill="#FFE27A"/><circle cx="32" cy="124" r="2" fill="#FFE27A"/><circle cx="18" cy="134" r="2.2" fill="#FFE27A"/><circle cx="38" cy="96" r="1.8" fill="#FFE27A"/>' : ''}` : '';
   const goggles = hat ? '' : `<rect x="24" y="17" width="50" height="13" rx="6.5" fill="#3B4A66"/>
@@ -156,7 +170,8 @@ export function heroMarkup(w = {}) {
        <circle cx="111" cy="77.5" r="5" fill="${bl.tip}"/>
        ${w.gauntlet === 'ice' ? '<path d="M111 70 V85 M104.5 73.8 L117.5 81.2 M104.5 81.2 L117.5 73.8" stroke="#3AA0D8" stroke-width="2" stroke-linecap="round"/>' : ''}
        ${w.gauntlet === 'fire' ? '<path d="M111 70 C116 75 117 80 111 85 C105 80 107 76 111 70Z" fill="#FFC531"/>' : ''}
-       ${w.gauntlet === 'bubble' ? '<circle cx="130" cy="64" r="5" fill="none" stroke="#DB5A9E" stroke-width="1.8"/><circle cx="136" cy="76" r="3.4" fill="none" stroke="#DB5A9E" stroke-width="1.6"/><circle cx="126" cy="54" r="2.6" fill="none" stroke="#DB5A9E" stroke-width="1.4"/>' : ''}`;
+       ${w.gauntlet === 'bubble' ? '<circle cx="130" cy="64" r="5" fill="none" stroke="#DB5A9E" stroke-width="1.8"/><circle cx="136" cy="76" r="3.4" fill="none" stroke="#DB5A9E" stroke-width="1.6"/><circle cx="126" cy="54" r="2.6" fill="none" stroke="#DB5A9E" stroke-width="1.4"/>' : ''}
+       ${bl.deco || ''}`;
   return `
     <ellipse cx="50" cy="152" rx="40" ry="7" fill="#000" opacity=".12"/>
     ${cape}
@@ -184,27 +199,47 @@ export function heroMarkup(w = {}) {
 // off: what that slot goes back to when he takes the item off.
 const OFF = { helmet: false, suit: 'orange', gauntlet: 'spark', cape: false, pet: false };
 const V = { helmet: '12 -14 76 56', suit: '14 54 72 70', gauntlet: '86 46 56 56', cape: '-4 56 70 100', pet: '92 98 52 58' };
-const item = (id, slot, value, o = {}) => ({ id, slot, value, off: OFF[slot], view: V[slot], clip: 'p_buy_' + id, ...o });
+const item = (id, slot, value, o = {}) => ({ id, slot, value, off: OFF[slot], view: V[slot], clip: (o.robot ? 'p_gear_' : 'p_buy_') + id, ...o });
 export const ITEMS = [
-  item('helmet', 'helmet', true, { robot: 'o1', clip: 'p_gear_helmet' }),
+  item('helmet', 'helmet', true, { robot: 'o1' }),
+  item('scuba', 'helmet', 'scuba', { robot: 'i1' }),
+  item('space', 'helmet', 'space', { robot: 'a1', view: '4 -14 90 90' }),
+  item('tophat', 'helmet', 'tophat', { robot: 'a2' }),
+  item('propeller', 'helmet', 'propeller', { robot: 'x1' }),
+  item('bunny', 'helmet', 'bunny', { robot: 'x2' }),
+  item('viking', 'helmet', 'viking', { robot: 'x5', view: '2 -14 94 62' }),
   item('crown', 'helmet', 'crown', { price: 10 }),
   item('cap', 'helmet', 'cap', { price: 10 }),
   item('cowboy', 'helmet', 'cowboy', { price: 15 }),
   item('pirate', 'helmet', 'pirate', { price: 15 }),
   item('wizard', 'helmet', 'wizard', { price: 20 }),
-  item('blue', 'suit', 'blue', { robot: 'o2', clip: 'p_gear_blue' }),
+  item('blue', 'suit', 'blue', { robot: 'o2' }),
+  item('snowsuit', 'suit', 'snowsuit', { robot: 'i3' }),
+  item('rexsuit', 'suit', 'rexsuit', { robot: 'e4' }),
+  item('zigzag', 'suit', 'zigzag', { robot: 'x3' }),
+  item('galaxy', 'suit', 'galaxy', { robot: 'z1' }),
+  item('gold', 'suit', 'gold', { robot: 'z2' }),
   item('red', 'suit', 'red', { price: 15 }),
   item('green', 'suit', 'green', { price: 15 }),
   item('purple', 'suit', 'purple', { price: 20 }),
   item('pink', 'suit', 'pink', { price: 20 }),
-  item('laser', 'gauntlet', 'laser', { robot: 'o3', clip: 'p_gear_laser' }),
+  item('laser', 'gauntlet', 'laser', { robot: 'o3' }),
+  item('snowball', 'gauntlet', 'snowball', { robot: 'i4' }),
+  item('star', 'gauntlet', 'star', { robot: 'e3' }),
+  item('candy', 'gauntlet', 'candy', { robot: 'x4' }),
   item('ice', 'gauntlet', 'ice', { price: 20 }),
   item('fire', 'gauntlet', 'fire', { price: 20 }),
   item('bubble', 'gauntlet', 'bubble', { price: 25 }),
-  item('cape', 'cape', true, { robot: 'o4', clip: 'p_gear_cape' }),
+  item('cape', 'cape', true, { robot: 'o4' }),
+  item('wings', 'cape', 'wings', { robot: 'a4', view: '-8 34 106 78' }),
+  item('jetpack', 'cape', 'jetpack', { robot: 'e2', view: '-24 40 92 112' }),
   item('bluecape', 'cape', 'blue', { price: 25 }),
   item('starcape', 'cape', 'purple', { price: 25 }),
   item('rainbow', 'cape', 'rainbow', { price: 30 }),
+  item('penguin', 'pet', 'penguin', { robot: 'i2' }),
+  item('kitty', 'pet', 'kitty', { robot: 'a3' }),
+  item('chick', 'pet', 'chick', { robot: 'e1' }),
+  item('owl', 'pet', 'owl', { robot: 'x6' }),
   item('pup', 'pet', 'pup', { price: 30 }),
   item('dino', 'pet', 'dino', { price: 30 }),
 ];
@@ -215,7 +250,7 @@ export const GEAR = Object.fromEntries(ITEMS.filter(i => i.robot).map(i => [i.id
 export function itemPic(it) {
   if (it.slot === 'cape') {
     const m = heroMarkup({ cape: it.value }).match(/<defs>[\s\S]*?<\/defs>[\s\S]*?(?=<rect x="8")/);
-    return `<svg viewBox="-2 56 64 100">${m ? m[0] : ''}</svg>`;
+    return `<svg viewBox="${it.view === V.cape ? '-2 56 64 100' : it.view}">${m ? m[0] : ''}</svg>`;
   }
   return `<svg viewBox="${it.view}">${heroMarkup({ [it.slot]: it.value })}</svg>`;
 }
@@ -225,6 +260,7 @@ export const COIN = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" f
 // ---------- worlds: one per robot (1000 x 400, floor at y = 338) ----------
 const stars = n => Array.from({ length: n }, (_, i) => `<circle cx="${(i * 137) % 1000}" cy="${(i * 53) % 230 + 8}" r="${i % 3 ? 1.6 : 2.6}" fill="#fff" opacity="${.5 + (i % 4) * .12}"/>`).join('');
 export const SCENES = {
+  ...MORE_SCENES,
   workshop: {
     map: 'linear-gradient(#BFE0FF,#E6F2FF)',
     svg: `<defs><linearGradient id="sk-ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE0FF"/><stop offset="1" stop-color="#E6F2FF"/></linearGradient></defs>

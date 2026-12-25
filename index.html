@@ -22,7 +22,6 @@
     <svg id="stage" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <g id="bg"></g>  <!-- the world: drawn by js/art.js SCENES -->
 
-      <g id="oil" opacity="0"><ellipse cx="226" cy="342" rx="104" ry="17" fill="#2A2438"/><ellipse cx="196" cy="338" rx="30" ry="4" fill="#fff" opacity=".25"/><ellipse cx="270" cy="346" rx="18" ry="3" fill="#8D7BD8" opacity=".5"/></g>
       <!-- hero -->
       <g id="hero"><g id="heroInner" transform="translate(150,112) scale(1.48)"></g></g>
 
@@ -34,12 +33,14 @@
       <!-- robot (drawn by js/art.js) -->
       <g id="bot"><g id="botInner"></g></g>
 
+      <g id="hazard" opacity="0"></g>  <!-- the robot's trick: oil, snow, rat or bugs -->
+
       <!-- what the robot will do next -->
       <g id="intent" transform="translate(932,62)">
         <rect x="-52" y="-34" width="104" height="68" rx="34" fill="#fff" stroke="#E2483D" stroke-width="5"/>
         <g id="intentZap"><path d="M-14 -24 L-30 4 H-16 L-21 26 L0 -6 H-13 L-6 -24Z" fill="#E2483D"/>
           <text id="intentN" x="22" y="16" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="44" fill="#E2483D">1</text></g>
-        <g id="intentOil" opacity="0"><path d="M0 -24 C10 -8 18 0 18 10 A18 18 0 0 1 -18 10 C-18 0 -10 -8 0 -24Z" fill="#2A2438"/><ellipse cx="-6" cy="6" rx="4" ry="6" fill="#fff" opacity=".35"/></g>
+        <g id="intentTrick"></g>
       </g>
       <g id="floaters"></g>
     </svg>
@@ -86,7 +87,7 @@
   <div id="closet" hidden>
     <div id="closetCoins" class="coins"></div>
     <div id="closetHero"></div>
-    <div id="closetItems"></div>
+    <div id="closetSide"><div id="closetTabs"></div><div id="closetItems"></div></div>
     <button id="closetDone" class="bigbtn" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 

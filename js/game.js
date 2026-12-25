@@ -1,14 +1,14 @@
-import { FIRST_SETS, LAST_SETS, PICTURE_SETS, ZONES, LOCKED_FLOORS, CARDS, START_DECK, REWARDS, HEARTS, WORDS_PER_TURN, HAND_SIZE,
-  starsFor, CLIPS, LETTERS, letterClip } from './data.js';
-import { BOLT, HEART, STAR, LOCK, botMarkup, CARD_ART, FX_ICON, PICS, heroMarkup, GEAR, SCENES, ITEMS, ITEM, COIN, BLASTERS, itemPic } from './art.js';
+import { WORDS, poolOf, swapsOf, swapWords, MIX_PICS, ZONES, ROBOTS, HAZARDS, CARDS, START_DECK, HEARTS, WORDS_PER_TURN, HAND_SIZE,
+  starsFor, clipsFor, CLIPS, LETTERS, letterClip } from './data.js';
+import { BOLT, HEART, STAR, LOCK, botMarkup, CARD_ART, FX_ICON, PICS, heroMarkup, GEAR, SCENES, ITEMS, ITEM, COIN, BLASTERS, itemPic, TRICKS, BOT_TOP } from './art.js';
 import { initAudio, say, stopVoice, sfx, wait } from './audio.js';
 
 const $ = s => document.querySelector(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
 const params = new URLSearchParams(location.search);
-const ZONE = ZONES[0];
-const COMEBACK = 2;
-const COINS_PER_STAR = 3;   // a missed word comes back this many questions later
+const COMEBACK = 2;   // a missed word comes back this many questions later
+const REVIEW_EVERY = 4;   // on the 3rd robot and boss of a floor, every 4th question is an older vowel
+const COINS_PER_STAR = 3;
 
 // ---------- save (only ever add fields; never rename or drop keys) ----------
 const KEY = 'wb-save' + (params.get('save') ? '-' + params.get('save') : '');
@@ -25,10 +25,10 @@ function persist() {
 }
 // Fixing a robot always counts. Stars are a score he can come back and raise, never a gate.
 const beaten = r => (save.stars[r.id] || 0) >= 1;
-const nextRobot = () => ZONE.robots.find(r => !beaten(r));
+const nextRobot = () => ROBOTS.find(r => !beaten(r));
 // Gear came in after some robots were already fixed: hand over anything he earned but never got.
 let gaveOldGear = false;
-for (const r of ZONE.robots) {
+for (const r of ROBOTS) {
   if (r.gear && beaten(r) && !save.gear.includes(r.gear)) {
     const g = GEAR[r.gear];
     save.gear.push(r.gear); save.wear[g.slot] = g.value; gaveOldGear = true;
@@ -49,9 +49,14 @@ function renderBotHp() { $('#bothp i').style.width = Math.max(0, S.botHp / S.rob
 function renderSparks() {
   $('#sparks').innerHTML = Array.from({ length: WORDS_PER_TURN }, (_, i) => `<span class="slot${i < S.sparks ? ' on' : ''}">${BOLT}</span>`).join('');
 }
+// a floor's letter, or for a mix, each vowel in its own floor's color
+const VCOLOR = Object.fromEntries(ZONES.map(z => [z.id, z.color]));
+const badge = (v, id = '') => v.length === 1 || v === 'mix'
+  ? `<span class="badge${v === 'mix' ? ' word' : ''}"${id && ` id="${id}"`} style="background:${v === 'mix' ? '#8B5CF6' : VCOLOR[v]}">${v}</span>`
+  : `<span class="badge multi n${v.length}"${id && ` id="${id}"`}>${[...v].map(c => `<b style="background:${VCOLOR[c]}">${c}</b>`).join('')}</span>`;
 function renderZoneBar(r) {
-  $('#zonebadge').textContent = ZONE.label;
-  $('#dots').innerHTML = ZONE.robots.map(x => `<i class="${x === r ? 'now' : beaten(x) ? 'done' : ''}"></i>`).join('');
+  $('#zonebadge').outerHTML = badge(r.vowels || r.zone.label, 'zonebadge');
+  $('#dots').innerHTML = r.zone.robots.map(x => `<i class="${x === r ? 'now' : beaten(x) ? 'done' : ''}"></i>`).join('');
   $('#botname').textContent = r.name;
 }
 function cardHTML(name) {
@@ -61,7 +66,7 @@ function cardHTML(name) {
   if (c.dodge) fx.push(FX_ICON.dodge);
   if (c.heal) fx.push(FX_ICON.heal);
   if (c.stun) fx.push(FX_ICON.stun);
-  if (c.clean) fx.push(FX_ICON.clean);
+  if (c.clears) fx.push(`<svg viewBox="-30 -30 60 60">${TRICKS[c.clears].icon}<path d="M-22 -22 L22 22" stroke="#1F9D6A" stroke-width="7" stroke-linecap="round"/></svg>`);
   return `<button class="card ${c.kind}" data-card="${name}"><span class="cost">${BOLT.replace('<path', '<path fill="#1D2433"').repeat(c.cost)}</span>
     <span class="pic">${CARD_ART[name]}</span><span class="nm">${name}</span><span class="fx">${fx.join(' ')}</span></button>`;
 }
@@ -76,10 +81,12 @@ function anim(sel, cls, ms) {
   el.classList.add(cls); return wait(ms).then(() => el.classList.remove(cls));
 }
 function drawBot(r) {
-  const f = 1.72 * r.look.size;
+  // tall hats and horns must fit under the top of the scene; bosses stand closer, so they can be bigger
+  const top = BOT_TOP[r.look.extra] ?? 1, feet = r.boss && r.look.extra ? 374 : 342;
+  const f = Math.min(1.72 * r.look.size, r.look.extra ? (feet - 6) / (182 - top) : 9);
   const g = $('#botInner');
   g.innerHTML = botMarkup(r.look);
-  g.setAttribute('transform', `translate(${740 - 75 * f},${342 - 182 * f}) scale(${f})`);
+  g.setAttribute('transform', `translate(${740 - 75 * f},${feet - 182 * f}) scale(${f})`);
 }
 function renderHero() {
   $('#heroInner').innerHTML = heroMarkup(save.wear);
@@ -107,13 +114,19 @@ function setBotLook(mode) {
   document.querySelectorAll('#bot .crack').forEach(e => e.style.opacity = !happy && S.phase2 ? 1 : 0);
   $('#intent').style.opacity = happy ? 0 : 1;
 }
+// put a trick (oil, snow, rat, bugs) in the scene, or take it away with null
+function setHazard(h) {
+  S.hazard = h;
+  if (h) $('#hazard').innerHTML = TRICKS[h].art;
+  $('#hazard').style.opacity = h ? 1 : 0;
+}
 function setIntent() {
   const list = S.phase2 ? S.robot.phase2 : S.robot.intents;
   S.intent = list[(S.turn - 1) % list.length];
-  const oil = S.intent === 'oil';
-  $('#intentZap').style.opacity = oil ? 0 : 1;
-  $('#intentOil').style.opacity = oil ? 1 : 0;
-  $('#intent rect').setAttribute('stroke', oil ? '#2A2438' : '#E2483D');
+  const trick = TRICKS[S.intent];
+  $('#intentZap').style.opacity = trick ? 0 : 1;
+  $('#intentTrick').innerHTML = trick ? trick.icon : '';
+  $('#intent rect').setAttribute('stroke', trick ? trick.edge : '#E2483D');
   $('#intentN').textContent = S.intent === 'z2' ? 2 : 1;
   $('#intent').style.opacity = 1;
 }
@@ -132,8 +145,7 @@ function fromSets(sets) {
   return { target, choices: shuffle([target, ...shuffle(set.filter(w => w !== target)).slice(0, 2)]) };
 }
 // one wrong choice changes the start, the other changes the end
-function mixed() {
-  const pool = [...new Set([...FIRST_SETS.flat(), ...LAST_SETS.flat()])];
+function mixed(pool) {
   const target = freshTarget(pool);
   const others = pool.filter(w => w !== target);
   const startDiff = others.filter(w => w.slice(1) === target.slice(1));
@@ -144,24 +156,50 @@ function mixed() {
   while (d.length < 2) { const w = pick(others); if (!d.includes(w)) d.push(w); }
   return { target, choices: shuffle([target, ...d]) };
 }
-function picture() {
-  const all = PICTURE_SETS.flat();
+// Only the middle changes (hot / hat). With two vowels, the third choice changes one other letter,
+// so he can't win just by spotting the two that match.
+function vowelMix(vs) {
+  const pool = swapWords(vs);
+  const target = freshTarget(pool);
+  const d = shuffle(swapsOf(target, vs)).slice(0, 2);
+  const near = pool.filter(w => w !== target && !d.includes(w));
+  const close = near.filter(w => [0, 1, 2].filter(i => w[i] === target[i] || w[i] === d[0][i]).length === 3 || (w[0] === target[0]) !== (w[2] === target[2]));
+  while (d.length < 2) { const w = pick(close.length ? close : near); if (!d.includes(w)) d.push(w); }
+  return { target, choices: shuffle([target, ...d]) };
+}
+function picture(sets) {
+  const all = [...new Set(sets.flat())];
   const target = freshTarget(all);
-  const set = PICTURE_SETS.find(s => s.includes(target));
-  const d = shuffle(set.filter(w => w !== target));
+  const set = sets.find(s => s.includes(target));
+  const d = shuffle(set.filter(w => w !== target)).slice(0, 2);
   while (d.length < 2) { const w = pick(all); if (w !== target && !d.includes(w)) d.push(w); }
-  return { target, choices: shuffle([target, ...d.slice(0, 2)]), pic: true };
+  return { target, choices: shuffle([target, ...d]), pic: true };
+}
+// an older vowel, leaning toward the words he has missed most
+function review(r) {
+  const old = 'oiae'.slice(0, 'oiae'.indexOf(r.zone.id));
+  const v = pick([...old]);
+  const score = w => { const s = save.words[w]; return s ? s.ok / s.n : .8; };
+  S.forced = shuffle(poolOf(v).filter(w => !S.used.includes(w))).slice(0, 4).sort((a, b) => score(a) - score(b))[0] || null;
+  return mixed(poolOf(v));
 }
 function nextQuestion() {
-  const m = S.robot.mode, k = S.asked++;
+  const r = S.robot, m = r.mode, k = S.asked++;
   // a word he missed a little while ago comes back, so he gets to fix it
   const due = S.retry.findIndex(x => x.due <= k);
-  S.forced = due >= 0 ? S.retry.splice(due, 1)[0].word : null;
-  const q = m === 'first' ? fromSets(FIRST_SETS)
-    : m === 'last' ? fromSets(LAST_SETS)
-    : m === 'boss' && k % 3 === 2 && !S.forced ? picture()
-    : mixed();
-  q.again = !!S.forced && q.target === S.forced;
+  const back = due >= 0 ? S.retry.splice(due, 1)[0].word : null;
+  S.forced = back;
+  let q;
+  if (m === 'vowel' || m === 'final') {
+    q = m === 'final' && k % 3 === 2 && !back ? picture(MIX_PICS)
+      : back && !swapWords(r.vowels).includes(back) ? mixed(poolOf(back[1])) : vowelMix(r.vowels);
+  } else if (m === 'first') q = fromSets(WORDS[r.zone.id].first);
+  else if (m === 'last') q = fromSets(WORDS[r.zone.id].last);
+  else if (back) q = mixed(poolOf(back[1]));
+  else if (m === 'boss' && k % 3 === 2) q = picture(WORDS[r.zone.id].pics);
+  else if (r.zone.id !== 'o' && k % REVIEW_EVERY === 1) q = review(r);
+  else q = mixed(poolOf(r.zone.id));
+  q.again = q.target === back;
   S.forced = null;
   return q;
 }
@@ -266,7 +304,7 @@ function drawHand() {
     if (!S.draw.length) { S.draw = shuffle(S.discard); S.discard = []; }
     if (S.draw.length) S.hand.push(S.draw.pop());
   }
-  // always at least one attack, and a mop whenever there's oil to clean.
+  // always at least one attack he can afford, and the card that undoes a trick whenever there is one.
   // Swap the card in from the piles (never copy it) so the deck stays the same size.
   const swapIn = (want, slot) => {
     for (const pile of [S.draw, S.discard]) {
@@ -274,9 +312,10 @@ function drawHand() {
       if (i >= 0) { const [c] = pile.splice(i, 1); pile.push(S.hand[slot]); S.hand[slot] = c; return; }
     }
   };
-  const isAttack = n => CARDS[n].dmg && !CARDS[n].clean;
+  const isAttack = n => CARDS[n].dmg >= 2 && CARDS[n].cost <= 2;
   if (!S.hand.some(isAttack)) swapIn(isAttack, 0);
-  if (S.oil && !S.hand.includes('mop')) swapIn(n => n === 'mop', S.hand.length - 1);
+  const fix = S.hazard && HAZARDS[S.hazard].card;
+  if (fix && !S.hand.includes(fix)) swapIn(n => n === fix, S.hand.length - 1);
 }
 
 function markAffordable() {
@@ -292,8 +331,8 @@ async function useCard(name) {
   const c = CARDS[name];
   S.sparks -= c.cost; renderSparks();
   say('w_' + name);
-  if (c.clean && S.oil) {
-    S.oil = false; $('#oil').style.opacity = 0; sfx.heal();
+  if (c.clears && S.hazard === c.clears) {
+    setHazard(null); sfx.heal();
     await wait(700); say('p_clean'); await wait(500);
   }
   if (c.dmg) {
@@ -302,12 +341,13 @@ async function useCard(name) {
     anim('#blast', 'on', 400);
     await wait(250);
     sfx.hit(); anim('#bot', 'shake', 450);
-    S.botHp -= c.dmg; renderBotHp();
-    float('-' + c.dmg, 760, 120, '#E2483D');
+    const dmg = S.hazard === 'snow' ? Math.ceil(c.dmg / 2) : c.dmg;   // hiding behind the snow
+    S.botHp -= dmg; renderBotHp();
+    float('-' + dmg, 760, 120, '#E2483D');
     await wait(500);
   }
   if (c.dodge) { S.dodge = true; $('#hero .shield').style.opacity = 1; sfx.boing(); await wait(400); }
-  if (c.heal && S.hearts < HEARTS) { S.hearts++; renderHearts(); sfx.heal(); float('+1', 260, 110, '#E2483D'); await wait(400); }
+  if (c.heal && S.hearts < HEARTS) { S.hearts = Math.min(HEARTS, S.hearts + c.heal); renderHearts(); sfx.heal(); float('+' + c.heal, 260, 110, '#E2483D'); await wait(400); }
   if (c.stun && S.botHp > 0) { S.stun = true; $('#bot').classList.add('dizzy'); $('#intent').style.opacity = .3; await wait(400); }
   // boss gets angry at half health
   if (S.robot.phase2 && !S.phase2 && S.botHp > 0 && S.botHp <= S.robot.hp / 2) {
@@ -353,16 +393,16 @@ async function loseHearts(n) {
 async function robotPhase() {
   $('#cards').hidden = true;
   await wait(400);
-  const hadOil = S.oil;
+  const had = S.hazard;
   if (S.stun) {
     S.stun = false;
     await wait(900);
     $('#bot').classList.remove('dizzy');
-  } else if (S.intent === 'oil') {
+  } else if (HAZARDS[S.intent]) {
     await anim('#bot', 'windup', 500);
-    sfx.splat(); S.oil = true; $('#oil').style.opacity = 1;
+    sfx.splat(); setHazard(S.intent);
     await wait(500);
-    if (!S.toldOil && S.deck.includes('mop')) { S.toldOil = true; await say('p_oil'); }
+    if (!S.told[S.intent]) { S.told[S.intent] = true; await say('p_' + S.intent); }
   } else {
     const n = S.intent === 'z2' ? 2 : 1;
     await anim('#bot', 'windup', 500);
@@ -374,10 +414,14 @@ async function robotPhase() {
       await wait(1600);
     } else await loseHearts(n);
   }
-  // oil that was left from an earlier turn makes him slip
-  if (hadOil && S.oil) {
-    if (!S.toldSlip) { S.toldSlip = true; say('p_slip'); }
-    await loseHearts(1);
+  // a trick he left alone from an earlier turn does its work
+  if (had && S.hazard === had) {
+    if (had === 'rat' && S.botHp < S.robot.hp) {
+      S.botHp = Math.min(S.robot.hp, S.botHp + 2); renderBotHp(); sfx.heal(); float('+2', 760, 120, '#1F9D6A'); await wait(800);
+    } else if (had === 'oil' || had === 'bugs') {
+      if (!S.told.ouch) { S.told.ouch = true; say(had === 'oil' ? 'p_slip' : 'p_sting'); }
+      await loseHearts(1);
+    }
   }
   if (S.hearts <= 0) {
     S.hearts = HEARTS; renderHearts(); sfx.heal();
@@ -397,10 +441,15 @@ async function winSeq() {
 }
 
 async function battle(r) {
-  if (r.gives && !save.deck.includes(r.gives)) { save.deck.push(r.gives); persist(); }
+  // he always has the card that undoes this robot's tricks
+  for (const i of new Set([...r.intents, ...(r.phase2 || [])])) {
+    const c = HAZARDS[i]?.card;
+    if (c && !save.deck.includes(c)) { save.deck.push(c); persist(); }
+  }
+  const loaded = initAudio(clipsFor(r));
   Object.assign(S, { robot: r, hearts: HEARTS, botHp: r.hp, sparks: 0, deck: save.deck.slice(), draw: shuffle(save.deck.slice()), discard: [], hand: [],
-    dodge: false, stun: false, oil: false, phase2: false, turn: 1, asked: 0, used: [], lastWord: null, stats: [], retry: [], forced: null, toldOil: false, toldSlip: false });
-  $('#oil').style.opacity = 0; $('#hero .shield').style.opacity = 0;
+    dodge: false, stun: false, hazard: null, told: {}, phase2: false, turn: 1, asked: 0, used: [], lastWord: null, stats: [], retry: [], forced: null });
+  setHazard(null); $('#hero .shield').style.opacity = 0;
   $('#charge').hidden = true; $('#cards').hidden = true;
   await doorWipe(() => {
     setScene(r); renderHero();
@@ -409,6 +458,7 @@ async function battle(r) {
   });
   await anim('#bot', 'enter', 1000);
   await say(r.intro);
+  await loaded;
   while (true) {
     await chargePhase();
     if (await cardPhase()) break;
@@ -435,8 +485,8 @@ async function result(r) {
   await coinsWon(ok + stars * COINS_PER_STAR);
   if (!wasBeaten) {
     if (r.gear && !save.gear.includes(r.gear)) await gearPrize(r.gear);
-    if (r === ZONE.robots[ZONE.robots.length - 1]) await say('p_floor');
-    const opts = REWARDS.filter(n => !save.deck.includes(n));
+    if (r === r.zone.robots.at(-1)) await say(ROBOTS.every(beaten) ? 'p_allfloors' : 'p_floor');
+    const opts = (r.zone.rewards || []).filter(n => !save.deck.includes(n));
     if (opts.length && !r.boss) await rewardPick(opts.slice(0, 3));
   }
   $('#again').hidden = false;
@@ -490,24 +540,31 @@ function miniBot(r, state) {
   if (state === 'done') m = m.replaceAll('#FF5A4E', '#3BD48B').replace('class="glitch"', 'class="glitch" opacity="0"').replace('fill="#FF7BA0" opacity="0"', 'fill="#FF7BA0"');
   return `<svg class="mini" viewBox="-12 -4 174 196">${m}</svg>`;
 }
+let openFloor = null;   // the floor he tapped on; otherwise the one with the next robot
 function renderMap() {
   const now = nextRobot();
-  const locked = LOCKED_FLOORS.slice(0, 2).reverse().map(l => `<div class="floor locked"><span class="badge">${l}</span>
-    <span class="lock">${LOCK}</span><div class="ghosts">${'<span></span>'.repeat(4)}</div></div>`).join('');
-  const slots = ZONE.robots.map(r => {
-    const state = beaten(r) ? 'done' : r === now ? 'now' : playable(r) ? 'open' : 'locked';
-    const st = save.stars[r.id] || 0;
-    return `<button class="slot-bot ${state}${r.boss ? ' boss' : ''}" data-id="${r.id}" aria-label="${r.name}" style="--world:${SCENES[r.scene].map}">
-      ${miniBot(r, state)}${state === 'locked' ? `<span class="lk">${LOCK}</span>` : ''}
-      <span class="st">${[0, 1, 2].map(i => STAR(i < st ? '#FFC531' : 'rgba(255,255,255,.25)')).join('')}</span></button>`;
+  const big = openFloor || (now || ROBOTS.at(-1)).zone;
+  $('#floors').innerHTML = ZONES.slice().reverse().map(z => {
+    const open = z.robots.some(playable);
+    if (z !== big) return `<button class="floor small${open ? '' : ' locked'}" data-zone="${z.id}" aria-label="floor ${z.label}">${badge(z.label)}
+      <span class="minis">${z.robots.map(r => `<span class="${playable(r) ? '' : 'dark'}">${miniBot(r, beaten(r) ? 'done' : '')}</span>`).join('')}</span>${open ? '' : `<span class="lock">${LOCK}</span>`}</button>`;
+    const slots = z.robots.map(r => {
+      const state = beaten(r) ? 'done' : r === now ? 'now' : playable(r) ? 'open' : 'locked';
+      const st = save.stars[r.id] || 0;
+      return `<button class="slot-bot ${state}${r.boss ? ' boss' : ''}" data-id="${r.id}" aria-label="${r.name}" style="--world:${SCENES[r.scene].map}">
+        ${miniBot(r, state)}${state === 'locked' ? `<span class="lk">${LOCK}</span>` : ''}${r.vowels && z.id === 'x' ? badge(r.vowels) : ''}
+        <span class="st">${[0, 1, 2].map(i => STAR(i < st ? '#FFC531' : 'rgba(255,255,255,.25)')).join('')}</span></button>`;
+    }).join('');
+    return `<div class="floor cur n${z.robots.length}">${badge(z.label)}<div class="slots">${slots}</div></div>`;
   }).join('');
   $('#closetBtn').innerHTML = `<span class="face">${heroSvg(save.wear)}</span>` + (shopReady() ? '<span class="new">★</span>' : '');
   $('#closetBtn').classList.toggle('ready', shopReady());
   $('#coinBadge').innerHTML = `${COIN}<b>${save.coins}</b>`;
-  $('#floors').innerHTML = locked + `<div class="floor cur"><span class="badge" style="background:${ZONE.color}">${ZONE.label}</span><div class="slots">${slots}</div></div>`;
+  $('#floors .cur').scrollIntoView({ block: 'nearest' });
 }
 let onMap = null;
 async function openMap() {
+  openFloor = null;
   renderMap();
   $('#map').hidden = false;
   if (!save.sawMap) { save.sawMap = true; persist(); say('p_map'); }
@@ -521,31 +578,43 @@ async function openMap() {
   openMap();
 }
 $('#floors').addEventListener('click', e => {
+  const f = e.target.closest('.floor.small');
+  if (f) { openFloor = ZONES.find(z => z.id === f.dataset.zone); sfx.boing(); renderMap(); return; }
   const b = e.target.closest('.slot-bot');
   if (!b || !onMap) return;
-  const r = ZONE.robots.find(x => x.id === b.dataset.id);
+  const r = ROBOTS.find(x => x.id === b.dataset.id);
   if (!playable(r)) { sfx.nope(); return; }
   onMap(r);
 });
-$('#go').onclick = () => { if (onMap) onMap(nextRobot() || ZONE.robots[ZONE.robots.length - 1]); };
+$('#go').onclick = () => { if (onMap) onMap(nextRobot() || ROBOTS.at(-1)); };
 
 // ---------- closet + shop: wear what he has, buy new clothes with coins ----------
 const owns = it => save.gear.includes(it.id);
 const wearing = it => save.wear[it.slot] === it.value || (it.value === true && save.wear[it.slot] === true);
 const shopReady = () => save.newGear || ITEMS.some(it => it.price && !owns(it) && it.price <= save.coins);
 const SLOT_ROWS = ['helmet', 'suit', 'gauntlet', 'cape', 'pet'];
+let tab = 'helmet';
 function renderCloset() {
+  $('#closetTabs').innerHTML = SLOT_ROWS.map(slot => {
+    const its = ITEMS.filter(it => it.slot === slot);
+    const fresh = its.some(it => !owns(it) && it.price && it.price <= save.coins);
+    return `<button class="tab${slot === tab ? ' on' : ''}" data-slot="${slot}" aria-label="${slot}">${itemPic(its.find(owns) || its[0])}${fresh ? '<i></i>' : ''}</button>`;
+  }).join('');
   $('#closetHero').innerHTML = heroSvg(save.wear);
   $('#closetCoins').innerHTML = `${COIN}<b>${save.coins}</b>`;
-  $('#closetItems').innerHTML = SLOT_ROWS.map(slot => `<div class="row">${ITEMS.filter(it => it.slot === slot).map(it => {
+  $('#closetItems').innerHTML = ITEMS.filter(it => it.slot === tab).sort((a, b) => owns(b) - owns(a)).map(it => {
     const has = owns(it), can = it.price && it.price <= save.coins;
     const pic = itemPic(it);
     const cls = has ? (wearing(it) ? ' on' : '') : it.robot ? ' locked' : can ? ' buy' : ' poor';
     const tag = !has && it.price ? `<span class="price">${COIN}${it.price}</span>` : '';
     const mini = !has && it.robot ? `<span class="lk">${LOCK}</span>` : '';
     return `<button class="item${cls}" data-id="${it.id}" aria-label="${it.id}">${pic}${tag}${mini}</button>`;
-  }).join('')}</div>`).join('');
+  }).join('');
 }
+$('#closetTabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab');
+  if (b) { tab = b.dataset.slot; sfx.boing(); renderCloset(); }
+});
 $('#closetBtn').onclick = () => {
   if (!onMap) return;
   save.newGear = false; persist();
@@ -577,10 +646,10 @@ $('#logo').addEventListener('pointerdown', () => { holdTimer = setTimeout(openPa
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('#logo').addEventListener(ev, () => clearTimeout(holdTimer)));
 $('#logo').addEventListener('contextmenu', e => e.preventDefault());
 function openParent() {
-  const rows = ZONE.robots.map(r => {
+  const rows = ROBOTS.map(r => {
     const st = save.stars[r.id] || 0;
-    const what = { first: 'First sound changes', last: 'Last sound changes', mixed: 'First or last changes', boss: 'Boss: mixed + read it yourself' }[r.mode];
-    return `<tr><td>${r.name}</td><td>${what}</td><td>${st ? '★'.repeat(st) : '–'}</td><td>${beaten(r) ? 'Beaten' : 'Not yet'}</td></tr>`;
+    const what = { first: 'First sound changes', last: 'Last sound changes', mixed: 'First or last changes', boss: 'Boss: mixed + read it yourself', vowel: 'Middle sound changes', final: 'Middle sound changes + read it yourself' }[r.mode];
+    return `<tr><td>${r.name}</td><td>${[...(r.vowels || r.zone.id)].join(' · ')}</td><td>${what}</td><td>${st ? '★'.repeat(st) : '–'}</td><td>${beaten(r) ? 'Beaten' : 'Not yet'}</td></tr>`;
   }).join('');
   const words = Object.entries(save.words).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n);
   const wrows = words.map(([w, s]) => {
@@ -588,8 +657,8 @@ function openParent() {
     return `<tr><td class="w">${w}</td><td>${s.n}</td><td class="${pct < 75 ? 'low' : ''}">${pct}%</td></tr>`;
   }).join('') || '<tr><td colspan="3">No words read yet.</td></tr>';
   $('#pbody').innerHTML = `
-    <p>Fixing a robot always opens the next one. Stars are a score he can replay to raise: 3★ at 90%+ read right, 2★ at 75%+. A missed word comes back two questions later; reading it right then counts toward his stars. The word table below only counts first tries, so it shows what to practise.</p>
-    <table><tr><th>Robot</th><th>Practice</th><th>Best</th><th>Status</th></tr>${rows}</table>
+    <p>Fixing a robot always opens the next one. Stars are a score he can replay to raise: 3★ at 90%+ read right, 2★ at 75%+. A missed word comes back two questions later; reading it right then counts toward his stars. The word table below only counts first tries, so it shows what to practise. From the short i floor on, the third robot and the boss also ask older vowels, mostly words he has missed.</p>
+    <table><tr><th>Robot</th><th>Vowel</th><th>Practice</th><th>Best</th><th>Status</th></tr>${rows}</table>
     <table><tr><th>Word</th><th>Times</th><th>First try</th></tr>${wrows}</table>
     <div class="acts"><button id="punlock">${save.unlocked ? 'Lock robots again' : 'Unlock every robot'}</button><button id="preset" class="warn">Erase progress</button></div>`;
   $('#punlock').onclick = () => { save.unlocked = !save.unlocked; persist(); renderMap(); openParent(); };
@@ -604,14 +673,16 @@ function openParent() {
 $('#pclose').onclick = () => { $('#parent').hidden = true; };
 
 // ---------- start ----------
-S.hearts = HEARTS; S.robot = ZONE.robots[0]; S.botHp = S.robot.hp; S.turn = 1;
+S.hearts = HEARTS; S.robot = nextRobot() || ROBOTS.at(-1); S.botHp = S.robot.hp; S.turn = 1;
 setScene(S.robot); renderHero(); drawBot(S.robot); setBotLook('glitch'); renderZoneBar(S.robot); renderHearts(); renderBotHp(); renderSparks(); setIntent();
 $('#play').onclick = async () => {
   $('#play').disabled = true;
-  await initAudio([...Object.keys(CLIPS), ...LETTERS.map(l => 'ph_' + l)]);
+  // the talking and the letter sounds first; each robot's words load while its doors open
+  await initAudio([...Object.keys(CLIPS).filter(c => c.startsWith('p_') && !/^p_(gear|buy|intro)_/.test(c)), ...Object.keys(CARDS).map(c => 'w_' + c), ...LETTERS.map(letterClip)]);
+  initAudio(Object.keys(CLIPS));
   $('#overlay').hidden = true;
-  const direct = ZONE.robots.find(r => r.id === params.get('robot'));
+  const direct = ROBOTS.find(r => r.id === params.get('robot'));
   if (direct) { await battle(direct); }
   openMap();
 };
-window.__wb = { S, save, CARDS, ZONE };
+window.__wb = { S, save, CARDS, ROBOTS };
