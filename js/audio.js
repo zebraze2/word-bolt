@@ -7,6 +7,11 @@ let seq = 0, current = null;
 
 export const wait = ms => new Promise(r => setTimeout(r, TEST ? Math.min(ms, 30) : ms));
 
+// the iPad pauses sound when he leaves the app; wake it when he comes back or taps
+const wake = () => { if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
+document.addEventListener('visibilitychange', wake);
+document.addEventListener('pointerdown', wake, true);
+
 export async function initAudio(ids) {
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   await ctx.resume();
@@ -39,14 +44,17 @@ function playOne(id) {
     if (!b || TEST) { setTimeout(res, TEST ? 10 : 300); return; }
     const s = ctx.createBufferSource();
     s.buffer = b; s.connect(master);
-    s.onended = () => { if (current === s) current = null; res(); };
-    current = s; s.start();
+    // Always finish, even if the voice is cut off or the iPad pauses sound: the game waits on this.
+    const done = () => { clearTimeout(late); if (current?.done === done) current = null; res(); };
+    const late = setTimeout(done, b.duration * 1000 + 1500);
+    s.onended = done;
+    current = { s, done }; s.start();
   });
 }
 
 export function stopVoice() {
   seq++;
-  if (current) { try { current.onended = null; current.stop(); } catch (e) {} current = null; }
+  if (current) { const { s, done } = current; try { s.onended = null; s.stop(); } catch (e) {} done(); }
 }
 
 // say('p_intro') or say('ph_m', 'ph_o', 'ph_p', 'w_mop', {gap: 450})

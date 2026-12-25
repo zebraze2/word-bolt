@@ -313,3 +313,9 @@ button{font:inherit;border:0;cursor:pointer;padding:0;background:none;color:inhe
 .floor.n5 .slot-bot svg.mini{height:22vh;max-width:13vw}
 .floor.n5 .slot-bot.boss svg.mini{height:26vh}
 #go.bigbtn{width:11.5vh;height:11.5vh;min-width:0;min-height:0;top:1vh}
+
+/* back to the map, left of the hearts; stays on top of the new-sound screen */
+#hudleft{display:flex;align-items:center;gap:1.4vw}
+#back{position:relative;z-index:8;width:clamp(44px,6.4vh,64px);height:clamp(44px,6.4vh,64px);margin:-.6vh 0;border-radius:50%;background:var(--blue);display:grid;place-items:center;box-shadow:0 3px 0 #1B47AE}
+#back svg{width:62%;height:62%}
+#back:active{transform:translateY(2px);box-shadow:0 1px 0 #1B47AE}

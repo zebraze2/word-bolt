@@ -1,7 +1,7 @@
 import { WORDS, poolOf, swapsOf, swapWords, MIX_PICS, PAIRS, PAIR_PICS, pairOf, U_SWAPS, units, unitClip, wordSounds, SOUND_CLIPS, ZONES, ROBOTS, HAZARDS, CARDS, START_DECK, HEARTS, WORDS_PER_TURN, HAND_SIZE,
   starsFor, clipsFor, CLIPS } from './data.js';
 import { BOLT, HEART, STAR, LOCK, botMarkup, CARD_ART, FX_ICON, PICS, heroMarkup, GEAR, SCENES, ITEMS, ITEM, COIN, BLASTERS, itemPic, TRICKS, topOf } from './art.js';
-import { initAudio, say, stopVoice, sfx, wait } from './audio.js';
+import { initAudio, say as speak, stopVoice, sfx, wait as pause } from './audio.js';
 
 const $ = s => document.querySelector(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -9,6 +9,12 @@ const params = new URLSearchParams(location.search);
 const COMEBACK = 2;   // a missed word comes back this many questions later
 const REVIEW_EVERY = 4;   // on the 3rd robot and boss of a floor, every 4th question is an older vowel
 const COINS_PER_STAR = 3;
+
+// Leaving a fight: everything that fight was still waiting for simply never continues.
+let fightNo = 0;
+const live = p => { const n = fightNo; return p.then(v => n === fightNo ? v : new Promise(() => {})); };
+const wait = ms => live(pause(ms));
+const say = (...a) => live(speak(...a));
 
 // ---------- save (only ever add fields; never rename or drop keys) ----------
 const KEY = 'wb-save' + (params.get('save') ? '-' + params.get('save') : '');
@@ -26,6 +32,15 @@ function persist() {
 // Fixing a robot always counts. Stars are a score he can come back and raise, never a gate.
 const beaten = r => (save.stars[r.id] || 0) >= 1;
 const nextRobot = () => ROBOTS.find(r => !beaten(r));
+// what the green button plays: the next new one, or once all are beaten, the one with the fewest stars (not the last one again)
+const goRobot = () => nextRobot() || ROBOTS.filter(r => r.id !== save.lastPlayed).sort((a, b) => save.stars[a.id] - save.stars[b.id])[0];
+// A fight he leaves is kept, so he picks up where he was. Winning clears it.
+const KEEP = ['hearts', 'botHp', 'sparks', 'hazard', 'told', 'phase2', 'turn', 'asked', 'used', 'lastWord', 'stats', 'retry'];
+function keepFight() {
+  if (S.botHp <= 0) return;
+  (save.fights ||= {})[S.robot.id] = JSON.parse(JSON.stringify(Object.fromEntries(KEEP.map(k => [k, S[k]]))));
+  persist();
+}
 // Gear came in after some robots were already fixed: hand over anything he earned but never got.
 let gaveOldGear = false;
 for (const r of ROBOTS) {
@@ -81,7 +96,7 @@ function float(text, x, y, color) {
 }
 function anim(sel, cls, ms) {
   const el = typeof sel === 'string' ? $(sel) : sel; el.classList.remove(cls); void el.getBBox?.();
-  el.classList.add(cls); return wait(ms).then(() => el.classList.remove(cls));
+  el.classList.add(cls); return live(pause(ms).then(() => el.classList.remove(cls)));
 }
 function drawBot(r) {
   // tall hats and horns must fit under the top of the scene; bosses stand closer, so they can be bigger
@@ -254,7 +269,7 @@ function flySpark(fromEl) {
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
   const an = f.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * .5}px,${dy - 120}px) scale(1.6)` }, { transform: `translate(${dx}px,${dy}px) scale(1)` }],
     { duration: 650, easing: 'ease-in-out' });
-  return new Promise(r => { an.onfinish = () => { f.remove(); r(); }; setTimeout(() => { f.remove(); r(); }, 900); });
+  return live(new Promise(r => { an.onfinish = () => { f.remove(); r(); }; setTimeout(() => { f.remove(); r(); }, 900); }));
 }
 
 const letters = w => units(w).map(ch => `<span class="l">${ch}</span>`).join('');
@@ -301,7 +316,7 @@ function recordAnswer(word, first, again) {
   if (!first && !S.retry.some(x => x.word === word)) S.retry.push({ word, due: S.asked + COMEBACK - 1 });
   const w = save.words[word] ||= { n: 0, ok: 0 };
   w.n++; if (first) w.ok++;
-  persist();
+  keepFight();
 }
 
 function ask({ target, choices, pic, again }) {
@@ -348,8 +363,8 @@ function ask({ target, choices, pic, again }) {
 // ---------- phases ----------
 async function chargePhase() {
   $('#cards').hidden = true; $('#charge').hidden = false;
-  S.sparks = 0; renderSparks();
-  for (let i = 0; i < WORDS_PER_TURN; i++) await ask(nextQuestion());
+  renderSparks();
+  while (S.sparks < WORDS_PER_TURN) await ask(nextQuestion());
   $('#charge').hidden = true;
 }
 
@@ -431,7 +446,7 @@ function cardPhase() {
       busy = true;
       el.classList.add('used');
       await useCard(name);
-      busy = false;
+      busy = false; keepFight();
       if (S.botHp <= 0) return finish(true);
       if (!markAffordable()) { await wait(500); finish(false); }
     };
@@ -505,35 +520,54 @@ async function battle(r) {
   const loaded = initAudio([r.intro, ...clipsFor(r)]);
   Object.assign(S, { robot: r, hearts: HEARTS, botHp: r.hp, sparks: 0, deck: save.deck.slice(), draw: shuffle(save.deck.slice()), discard: [], hand: [],
     dodge: false, stun: false, hazard: null, told: {}, phase2: false, turn: 1, asked: 0, used: [], lastWord: null, stats: [], retry: [], forced: null });
-  setHazard(null); $('#hero .shield').style.opacity = 0;
+  busy = false; $('#back').hidden = true;
+  save.lastPlayed = r.id; persist();
+  const kept = save.fights?.[r.id];
+  if (kept) Object.assign(S, JSON.parse(JSON.stringify(kept)), { botHp: Math.min(kept.botHp, r.hp) });
+  setHazard(S.hazard); $('#hero .shield').style.opacity = 0;
   $('#charge').hidden = true; $('#cards').hidden = true;
   await doorWipe(() => {
     setScene(r); renderHero();
     drawBot(r); setBotLook('glitch'); renderZoneBar(r);
     renderHearts(); renderBotHp(); renderSparks(); setIntent();
   });
+  $('#back').hidden = false;
   await anim('#bot', 'enter', 1000);
-  await initAudio([r.intro]);
+  await live(initAudio([r.intro]));
   await say(r.intro);
-  await loaded;
-  if (r.teach) await teachSound(r);
+  await live(loaded);
+  if (r.teach && !kept) await teachSound(r);
   while (true) {
     await chargePhase();
     if (await cardPhase()) break;
     await robotPhase();
-    S.turn++; setIntent();
+    S.turn++; S.sparks = 0; setIntent(); keepFight();
   }
+  // the win counts right away, before any cheering, so closing the game can't lose it
+  $('#back').hidden = true;
+  const wasBeaten = beaten(r), ok = S.stats.filter(s => s.first || s.fixed).length, stars = starsFor(ok, S.stats.length);
+  save.stars[r.id] = Math.max(save.stars[r.id] || 0, stars);
+  if (save.fights) delete save.fights[r.id];
+  persist();
   await winSeq();
-  await result(r);
+  await result(r, { ok, stars, wasBeaten });
 }
 
+// the back arrow: leave the fight (it is kept) and show the map
+function leaveFight() {
+  fightNo++; stopVoice(); busy = false;
+  $('#back').hidden = true; $('#newsound').hidden = true; $('#newsound').classList.remove('word');
+  $('#choices').onclick = $('#hand').onclick = $('#done').onclick = $('#say').onclick = null;
+  $('#charge').hidden = true; $('#cards').hidden = true;
+  $('#bot').classList.remove('dizzy');
+  document.querySelectorAll('.flyer').forEach(f => f.remove());
+  sfx.whoosh();
+  openMap();
+}
+$('#back').onclick = leaveFight;
+
 // ---------- after a battle: stars, maybe a new card ----------
-async function result(r) {
-  const ok = S.stats.filter(s => s.first || s.fixed).length;
-  const stars = starsFor(ok, S.stats.length);
-  const wasBeaten = beaten(r);
-  save.stars[r.id] = Math.max(save.stars[r.id] || 0, stars);
-  persist();
+async function result(r, { ok, stars, wasBeaten }) {
   const box = $('#stars');
   box.innerHTML = [0, 1, 2].map(() => `<span>${STAR('#FFC531')}</span>`).join('');
   $('#rewardCards').innerHTML = ''; $('#coinsWon').hidden = true; $('#again').hidden = true; $('#reward').hidden = false;
@@ -647,7 +681,7 @@ $('#floors').addEventListener('click', e => {
   if (!playable(r)) { sfx.nope(); return; }
   onMap(r);
 });
-$('#go').onclick = () => { if (onMap) onMap(nextRobot() || ROBOTS.at(-1)); };
+$('#go').onclick = () => { if (onMap) onMap(goRobot()); };
 
 // ---------- closet + shop: wear what he has, buy new clothes with coins ----------
 const owns = it => save.gear.includes(it.id);
@@ -725,7 +759,7 @@ function openParent() {
   $('#punlock').onclick = () => { save.unlocked = !save.unlocked; persist(); renderMap(); openParent(); };
   $('#preset').onclick = e => {
     if (e.target.dataset.sure) {
-      Object.assign(save, { stars: {}, deck: START_DECK.slice(), words: {}, unlocked: false, gear: [], wear: {}, coins: 0, newGear: false });
+      Object.assign(save, { stars: {}, deck: START_DECK.slice(), words: {}, unlocked: false, gear: [], wear: {}, coins: 0, newGear: false, fights: {} });
       persist(); renderMap(); openParent();
     } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }
   };
@@ -734,7 +768,7 @@ function openParent() {
 $('#pclose').onclick = () => { $('#parent').hidden = true; };
 
 // ---------- start ----------
-S.hearts = HEARTS; S.robot = nextRobot() || ROBOTS.at(-1); S.botHp = S.robot.hp; S.turn = 1;
+S.hearts = HEARTS; S.robot = goRobot(); S.botHp = S.robot.hp; S.turn = 1;
 setScene(S.robot); renderHero(); drawBot(S.robot); setBotLook('glitch'); renderZoneBar(S.robot); renderHearts(); renderBotHp(); renderSparks(); setIntent();
 $('#play').onclick = async () => {
   $('#play').disabled = true;
@@ -746,4 +780,17 @@ $('#play').onclick = async () => {
   if (direct) { await battle(direct); }
   openMap();
 };
+// An iPad can keep the game open for days. When he comes back to it and there is a newer version, load it
+// (only from the title or the map, never in the middle of a fight).
+const FILES = ['js/game.js', 'js/data.js', 'index.html'];
+const version = async () => (await Promise.all(FILES.map(async f => {
+  const r = await fetch(f, { method: 'HEAD', cache: 'no-store' });
+  if (!r.ok) throw 0;
+  return r.headers.get('etag') || r.headers.get('last-modified');
+}))).join();
+const mine = version().catch(() => null);
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) return;
+  try { const [a, b] = [await mine, await version()]; if (a && a !== b && (onMap || !$('#overlay').hidden) && $('#closet').hidden && $('#parent').hidden) location.reload(); } catch (e) {}
+});
 window.__wb = { S, save, CARDS, ROBOTS };
