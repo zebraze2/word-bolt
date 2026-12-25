@@ -1,8 +1,9 @@
 // Word Bolt — drawings (Toy Workshop style). Everything is inline SVG.
 // The shared pieces and the short-o floor are here; later floors add to them from more-art.js and worlds.js.
-import { BOT_PARTS, MORE_PICS, MORE_CARDS, TRICKS, MORE_SUITS, MORE_EMBLEMS, MORE_BLASTERS, MORE_HATS, MORE_CAPES, MORE_PETS } from './more-art.js';
+import { BOT_PARTS, MORE_PICS, MORE_CARDS, TRICKS as ROBOT_TRICKS, MORE_SUITS, MORE_EMBLEMS, MORE_BLASTERS, MORE_HATS, MORE_CAPES, MORE_PETS } from './more-art.js';
 import { MORE_SCENES } from './worlds.js';
-export { TRICKS };
+import { monsterMarkup, monsterTop, MONSTER_SCENES, MONSTER_PICS, MONSTER_CARDS, MONSTER_TRICKS, MONSTER_SUITS, MONSTER_EMBLEMS, MONSTER_BLASTERS, MONSTER_HATS, MONSTER_CAPES, MONSTER_PETS } from './monsters.js';
+export const TRICKS = { ...ROBOT_TRICKS, ...MONSTER_TRICKS };
 // how high each robot's hat, horns or antenna reaches in its box
 export const BOT_TOP = { tin: -18, fin: -20, pig: 1, big: -16, can: -18, hat: -36, rat: -2, bat: -13, hen: -13, jet: -25, web: 11, rex: -8, top: -24, cat: 0, zig: -16, pop: -22, ram: 4, clock: -31, mega: -9, king: -34 };
 
@@ -13,7 +14,9 @@ export const LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" heig
 
 // ---------- robots ----------
 // Drawn in a 150 x 190 box, feet at y = 182. look: {body, head, accent, eyes, tank, box, boss, extra}
+export const topOf = L => L.monster ? monsterTop(L) : BOT_TOP[L.extra] ?? 1;
 export function botMarkup(L) {
+  if (L.monster) return monsterMarkup(L);
   const parts = BOT_PARTS[L.extra] || {};
   const eyes = L.eyes === 2
     ? `<circle cx="58" cy="49" r="12" fill="#12304A"/><circle cx="92" cy="49" r="12" fill="#12304A"/>
@@ -61,7 +64,7 @@ const COG_SHAPE = '<g fill="#5C6B85"><circle cx="30" cy="30" r="17"/>' +
   [0, 45, 90, 135].map(r => `<rect x="25" y="4" width="10" height="52" rx="2" transform="rotate(${r} 30 30)"/>`).join('') +
   '</g><circle cx="30" cy="30" r="7" fill="#E3F5D6"/>';
 export const CARD_ART = {
-  ...MORE_CARDS,
+  ...MORE_CARDS, ...MONSTER_CARDS,
   bop: '<svg viewBox="0 0 60 60"><path d="M30 4 L36 20 L54 14 L42 28 L56 40 L38 38 L36 56 L28 42 L14 54 L18 36 L2 30 L18 24 L10 8 L26 18Z" fill="#E2483D"/><circle cx="30" cy="30" r="8" fill="#FFD23F"/></svg>',
   hop: '<svg viewBox="0 0 60 60"><path d="M8 48 Q30 0 52 48" fill="none" stroke="#2563EB" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 9"/><path d="M44 40 L52 50 L56 38" fill="none" stroke="#2563EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="50" width="16" height="6" rx="3" fill="#2C3E66"/></svg>',
   pop: '<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="17" fill="none" stroke="#E2483D" stroke-width="5" stroke-dasharray="7 5"/><path d="M30 2v10M30 48v10M2 30h10M48 30h10M10 10l7 7M43 43l7 7M50 10l-7 7M17 43l-7 7" stroke="#E2483D" stroke-width="5" stroke-linecap="round"/></svg>',
@@ -80,7 +83,7 @@ export const FX_ICON = {
 
 // ---------- word pictures (boss "read it yourself" questions) ----------
 export const PICS = {
-  ...MORE_PICS,
+  ...MORE_PICS, ...MONSTER_PICS,
   dog: `<svg viewBox="0 0 100 100"><ellipse cx="52" cy="62" rx="26" ry="16" fill="#C88A4F"/><rect x="32" y="70" width="8" height="20" rx="4" fill="#A86F3A"/><rect x="62" y="70" width="8" height="20" rx="4" fill="#A86F3A"/>
     <path d="M76 56 q14 -14 12 -24" stroke="#C88A4F" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="28" cy="44" r="17" fill="#C88A4F"/>
     <path d="M16 34 q-8 14 2 24 q4 -10 6 -20z" fill="#7A4E26"/><ellipse cx="13" cy="50" rx="6" ry="5" fill="#C88A4F"/><circle cx="8" cy="48" r="3.5" fill="#1D2433"/><circle cx="26" cy="40" r="3" fill="#1D2433"/></svg>`,
@@ -102,9 +105,9 @@ export const PICS = {
 // ---------- the hero ----------
 // Drawn in a 140 x 160 box, feet at y = 150. wear: {suit, helmet, gauntlet, cape, pet}
 // (old saves use helmet: true for the rocket helmet and cape: true for the red cape)
-export const SUITS = { orange: '#FF8A3D', blue: '#3B82F6', red: '#E2483D', green: '#34B36B', purple: '#8B5CF6', pink: '#F472B6', ...MORE_SUITS };
+export const SUITS = { orange: '#FF8A3D', blue: '#3B82F6', red: '#E2483D', green: '#34B36B', purple: '#8B5CF6', pink: '#F472B6', ...MORE_SUITS, ...MONSTER_SUITS };
 const EMBLEM = {
-  ...MORE_EMBLEMS,
+  ...MORE_EMBLEMS, ...MONSTER_EMBLEMS,
   blue: '<path d="M44 66 L38 80 H46 L42 92 L54 76 H46 L50 66Z" fill="#FFC531"/>',
   red: '<path d="M49 66 l3.6 7.4 8.1 1.1-5.9 5.7 1.4 8-7.2-3.8-7.2 3.8 1.4-8-5.9-5.7 8.1-1.1z" fill="#FFE27A"/>',
   green: '<path d="M40 90 C40 72 54 66 60 66 C60 80 52 90 40 90Z" fill="#B8F5C9"/><path d="M41 89 L56 70" stroke="#1F7A48" stroke-width="2"/>',
@@ -112,7 +115,7 @@ const EMBLEM = {
   pink: '<path d="M49 90 C36 81 38 68 45 68 C47 68 49 70 49 72 C49 70 51 68 53 68 C60 68 62 81 49 90Z" fill="#fff"/>',
 };
 export const BLASTERS = {
-  ...MORE_BLASTERS,
+  ...MORE_BLASTERS, ...MONSTER_BLASTERS,
   spark: { body: '#FFC531', edge: '#C98D00', glow: '#FFE27A', tip: '#FFF7D1', beam: '#FFC531' },
   laser: { body: '#2A3550', edge: '#3BD48B', glow: '#7CF5B5', tip: '#3BD48B', beam: '#3BD48B' },
   ice: { body: '#BDEBFF', edge: '#3AA0D8', glow: '#8FE3FF', tip: '#fff', beam: '#5CC8FF' },
@@ -121,7 +124,7 @@ export const BLASTERS = {
 };
 const CAPES = { red: ['#E2483D', '#B5302A'], blue: ['#2563EB', '#1A47B0'], purple: ['#7C3AED', '#5521B5'], rainbow: ['url(#capeRbw)', '#8B5CF6'] };
 const HATS = {
-  ...MORE_HATS,
+  ...MORE_HATS, ...MONSTER_HATS,
   rocket: `<path d="M45 8 L50 -10 L55 8Z" fill="#E2483D"/><path d="M19 34 C19 2 79 2 79 34 Z" fill="#EEF2F8" stroke="#B9C4D6" stroke-width="2"/>
     <rect x="22" y="24" width="54" height="9" rx="4.5" fill="#2563EB"/><circle cx="30" cy="16" r="3" fill="#FFC531"/><circle cx="68" cy="16" r="3" fill="#FFC531"/>`,
   crown: `<path d="M24 24 L22 2 L34 13 L42 -4 L49 10 L56 -4 L64 13 L76 2 L74 24Z" fill="#FFC531" stroke="#C98D00" stroke-width="2" stroke-linejoin="round"/>
@@ -137,7 +140,7 @@ const HATS = {
     <circle cx="49" cy="3" r="3" fill="#B5302A"/><path d="M40 12 L49 4 L58 12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`,
 };
 const PETS = {
-  ...MORE_PETS,
+  ...MORE_PETS, ...MONSTER_PETS,
   pup: `<g transform="translate(100,116)"><ellipse cx="20" cy="35" rx="20" ry="3.5" fill="#000" opacity=".12"/>
     <path d="M36 14 L44 6" stroke="#8A97AD" stroke-width="3" stroke-linecap="round"/>
     <rect x="6" y="14" width="32" height="16" rx="7" fill="#B9C4D6"/><rect x="9" y="28" width="6" height="7" rx="2" fill="#5B6B85"/><rect x="29" y="28" width="6" height="7" rx="2" fill="#5B6B85"/>
@@ -158,7 +161,8 @@ export function heroMarkup(w = {}) {
   const capeName = w.cape === true ? 'red' : w.cape;
   const bl = BLASTERS[w.gauntlet] || BLASTERS.spark;
   const cc = CAPES[capeName];
-  const cape = MORE_CAPES[capeName] ? `<defs></defs>${MORE_CAPES[capeName]}` : cc ? `<defs><linearGradient id="capeRbw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2483D"/><stop offset=".25" stop-color="#FFC531"/><stop offset=".5" stop-color="#34B36B"/><stop offset=".75" stop-color="#3B82F6"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
+  const drawnCape = MORE_CAPES[capeName] || MONSTER_CAPES[capeName];
+  const cape = drawnCape ? `<defs></defs>${drawnCape}` : cc ? `<defs><linearGradient id="capeRbw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2483D"/><stop offset=".25" stop-color="#FFC531"/><stop offset=".5" stop-color="#34B36B"/><stop offset=".75" stop-color="#3B82F6"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
     <path d="M30 64 C8 92 4 128 10 150 L44 140 L56 66Z" fill="${cc[0]}"/><path d="M30 64 C14 96 12 124 16 146" stroke="${cc[1]}" stroke-width="3" fill="none"/>
     ${capeName === 'purple' ? '<circle cx="22" cy="104" r="2.6" fill="#FFE27A"/><circle cx="32" cy="124" r="2" fill="#FFE27A"/><circle cx="18" cy="134" r="2.2" fill="#FFE27A"/><circle cx="38" cy="96" r="1.8" fill="#FFE27A"/>' : ''}` : '';
   const goggles = hat ? '' : `<rect x="24" y="17" width="50" height="13" rx="6.5" fill="#3B4A66"/>
@@ -208,6 +212,9 @@ export const ITEMS = [
   item('propeller', 'helmet', 'propeller', { robot: 'x1' }),
   item('bunny', 'helmet', 'bunny', { robot: 'x2' }),
   item('viking', 'helmet', 'viking', { robot: 'x5', view: '2 -14 94 62' }),
+  item('horns', 'helmet', 'horns', { robot: 'u1', view: '2 -16 94 62' }),
+  item('flower', 'helmet', 'flower', { robot: 'u2' }),
+  item('sock', 'helmet', 'sock', { robot: 's4' }),
   item('crown', 'helmet', 'crown', { price: 10 }),
   item('cap', 'helmet', 'cap', { price: 10 }),
   item('cowboy', 'helmet', 'cowboy', { price: 15 }),
@@ -219,6 +226,8 @@ export const ITEMS = [
   item('zigzag', 'suit', 'zigzag', { robot: 'x3' }),
   item('galaxy', 'suit', 'galaxy', { robot: 'z1' }),
   item('gold', 'suit', 'gold', { robot: 'z2' }),
+  item('fuzzy', 'suit', 'fuzzy', { robot: 'u3' }),
+  item('dragon', 'suit', 'dragon', { robot: 's5' }),
   item('red', 'suit', 'red', { price: 15 }),
   item('green', 'suit', 'green', { price: 15 }),
   item('purple', 'suit', 'purple', { price: 20 }),
@@ -227,12 +236,15 @@ export const ITEMS = [
   item('snowball', 'gauntlet', 'snowball', { robot: 'i4' }),
   item('star', 'gauntlet', 'star', { robot: 'e3' }),
   item('candy', 'gauntlet', 'candy', { robot: 'x4' }),
+  item('chomp', 'gauntlet', 'chomp', { robot: 's2' }),
   item('ice', 'gauntlet', 'ice', { price: 20 }),
   item('fire', 'gauntlet', 'fire', { price: 20 }),
   item('bubble', 'gauntlet', 'bubble', { price: 25 }),
   item('cape', 'cape', true, { robot: 'o4' }),
   item('wings', 'cape', 'wings', { robot: 'a4', view: '-8 34 106 78' }),
   item('jetpack', 'cape', 'jetpack', { robot: 'e2', view: '-24 40 92 112' }),
+  item('fur', 'cape', 'fur', { robot: 'u5' }),
+  item('moth', 'cape', 'moth', { robot: 's3', view: '-20 30 122 104' }),
   item('bluecape', 'cape', 'blue', { price: 25 }),
   item('starcape', 'cape', 'purple', { price: 25 }),
   item('rainbow', 'cape', 'rainbow', { price: 30 }),
@@ -240,6 +252,8 @@ export const ITEMS = [
   item('kitty', 'pet', 'kitty', { robot: 'a3' }),
   item('chick', 'pet', 'chick', { robot: 'e1' }),
   item('owl', 'pet', 'owl', { robot: 'x6' }),
+  item('duck', 'pet', 'duck', { robot: 'u4' }),
+  item('octopus', 'pet', 'octopus', { robot: 's1' }),
   item('pup', 'pet', 'pup', { price: 30 }),
   item('dino', 'pet', 'dino', { price: 30 }),
 ];
@@ -260,7 +274,7 @@ export const COIN = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" f
 // ---------- worlds: one per robot (1000 x 400, floor at y = 338) ----------
 const stars = n => Array.from({ length: n }, (_, i) => `<circle cx="${(i * 137) % 1000}" cy="${(i * 53) % 230 + 8}" r="${i % 3 ? 1.6 : 2.6}" fill="#fff" opacity="${.5 + (i % 4) * .12}"/>`).join('');
 export const SCENES = {
-  ...MORE_SCENES,
+  ...MORE_SCENES, ...MONSTER_SCENES,
   workshop: {
     map: 'linear-gradient(#BFE0FF,#E6F2FF)',
     svg: `<defs><linearGradient id="sk-ws" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE0FF"/><stop offset="1" stop-color="#E6F2FF"/></linearGradient></defs>

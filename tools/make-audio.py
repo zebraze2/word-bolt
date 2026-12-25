@@ -36,17 +36,21 @@ kokoro = Kokoro(os.path.join(MODELS, 'kokoro-v1.0.onnx'), os.path.join(MODELS, '
 tok = Tokenizer()
 IPA_FIX = {'ɝ': 'ɜɹ'}
 # said-alone pronunciations, stressed the way a teacher says a dictation word
-PRON = {'does': 'dˈʌz.', 'brick': 'bɹˈɪk.', 'chick': 'tʃˈɪk.', 'dish': 'dˈɪʃ.', 'peach': 'pˈitʃ.', 'to': 'tˈuː.', 'snowman': 'snˈoʊmˌæn.', 'cup': 'kˈʌp.', 'pot': 'pˈɑːt.', 'five': 'fˈaɪv.', 'the': 'ðˈʌ.', 'of': 'ˈʌv.', 'puff': 'pˈʌf.', 'hog': 'hˈɑːɡ.', 'pop': 'pˈɑːp.', 'mop': 'mˈɑːp.', 'bop': 'bˈɑːp.', 'hop': 'hˈɑːp.', 'top': 'tˈɑːp.', 'dot': 'dˈɑːt.', 'hot': 'hˈɑːt.', 'lot': 'lˈɑːt.', 'dog': 'dˈɑːɡ.', 'log': 'lˈɑːɡ.', 'jog': 'dʒˈɑːɡ.', 'got': 'ɡˈɑːt.', 'fog': 'fˈɑːɡ.', 'cog': 'kˈɑːɡ.', 'mom': 'mˈɑːm.', 'mob': 'mˈɑːb.', 'job': 'dʒˈɑːb.', 'jot': 'dʒˈɑːt.', 'rob': 'ɹˈɑːb.', 'rod': 'ɹˈɑːd.', 'rot': 'ɹˈɑːt.', 'lob': 'lˈɑːb.', 'cop': 'kˈɑːp.', 'cot': 'kˈɑːt.', 'cod': 'kˈɑːd.', 'bot': 'bˈɑːt.', 'bog': 'bˈɑːɡ.', 'not': 'nˈɑːt.', 'lop': 'lˈɑːp.', 'doc': 'dˈɑːk.'}
+PRON = {'does': 'dˈʌz.', 'brick': 'bɹˈɪk.', 'chick': 'tʃˈɪk.', 'dish': 'dˈɪʃ.', 'peach': 'pˈitʃ.', 'to': 'tˈuː.', 'snowman': 'snˈoʊmˌæn.', 'cup': 'kˈʌːp.', 'pick': 'pˈɪːk.', 'pot': 'pˈɑːt.', 'five': 'fˈaɪv.', 'the': 'ðˈʌ.', 'of': 'ˈʌv.', 'puff': 'pˈʌf.', 'hog': 'hˈɑːɡ.', 'pop': 'pˈɑːp.', 'mop': 'mˈɑːp.', 'bop': 'bˈɑːp.', 'hop': 'hˈɑːp.', 'top': 'tˈɑːp.', 'dot': 'dˈɑːt.', 'hot': 'hˈɑːt.', 'lot': 'lˈɑːt.', 'dog': 'dˈɑːɡ.', 'log': 'lˈɑːɡ.', 'jog': 'dʒˈɑːɡ.', 'got': 'ɡˈɑːt.', 'fog': 'fˈɑːɡ.', 'cog': 'kˈɑːɡ.', 'mom': 'mˈɑːm.', 'mob': 'mˈɑːb.', 'job': 'dʒˈɑːb.', 'jot': 'dʒˈɑːt.', 'rob': 'ɹˈɑːb.', 'rod': 'ɹˈɑːd.', 'rot': 'ɹˈɑːt.', 'lob': 'lˈɑːb.', 'cop': 'kˈɑːp.', 'cot': 'kˈɑːt.', 'cod': 'kˈɑːd.', 'bot': 'bˈɑːt.', 'bog': 'bˈɑːɡ.', 'not': 'nˈɑːt.', 'lop': 'lˈɑːp.', 'doc': 'dˈɑːk.'}
 
 # three-letter short-vowel words follow one rule, so they don't each need an entry above
 _C = {'c': 'k', 'g': 'ɡ', 'j': 'dʒ', 'r': 'ɹ'}
-_V = {'i': 'ɪ', 'a': 'æ', 'e': 'ɛ'}
+_V = {'i': 'ɪ', 'a': 'æ', 'e': 'ɛ', 'u': 'ʌ', 'o': 'ɑː'}
+_C.update({'sh': 'ʃ', 'ch': 'tʃ', 'th': 'θ', 'ck': 'k', 'ss': 's'})
+_VOICED_TH = {'this', 'that', 'then', 'them'}
 for c in clips.values():
     w = c['text']
-    if re.fullmatch(r'[a-z][iae][a-z]', w) and w not in PRON:
-        PRON[w] = f"{_C.get(w[0], w[0])}ˈ{_V[w[1]]}{_C.get(w[2], w[2])}."
+    m = re.fullmatch(r'(sh|ch|th|[a-z])([iaeuo])(sh|ch|th|ck|ss|[a-z])', w)
+    if m and w not in PRON:
+        a, v, b = m.groups()
+        PRON[w] = f"{'ð' if w in _VOICED_TH else _C.get(a, a)}ˈ{_V[v]}{_C.get(b, b)}."
 # spellings Whisper may use for the same sound
-SAME = {'red': ['read'], 'led': ['lead'], 'bin': ['been'], 'ten': ['10'], 'fin': ['finn'], 'him': ['hymn'], 'rap': ['wrap'], 'jim': ['gym'], 'ram': ['ramm'], 'mat': ['matt'], 'pat': ['patt'], 'jet': ['jett'], 'tim': ['tim'], 'cat': ['kat'], 'lit': ['litt'], 'net': ['nett'], 'did': ['didd'], 'tan': ['tann'], 'dot': ['']}
+SAME = {'red': ['read'], 'led': ['lead'], 'bin': ['been'], 'ten': ['10'], 'fin': ['finn'], 'him': ['hymn'], 'rap': ['wrap'], 'jim': ['gym'], 'ram': ['ramm'], 'mat': ['matt'], 'pat': ['patt'], 'jet': ['jett'], 'tim': ['tim'], 'cat': ['kat'], 'lit': ['litt'], 'net': ['nett'], 'did': ['didd'], 'tan': ['tann'], 'dot': [''], 'bun': ['bunn'], 'sun': ['son'], 'but': ['butt'], 'pup': ['pupp'], 'rock': ['roc'], 'lock': ['loch'], 'tack': ['tac'], 'sick': ['sic'], 'chat': ['chatt'], 'math': ['mathe'], 'pack': ['pac'], 'hum': ['humm'], 'pick': ['pic']}
 
 def speed_for(cid):
     if cid.startswith('w_'): return 1.0    # slowing single words down distorts them (checked with Whisper)

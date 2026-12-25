@@ -1,6 +1,6 @@
 # Word Bolt
 
-A robot-battling reading game for one young reader: listen to a three-letter word, tap the one you hear to charge up sparks, then play cards to fix the glitchy robots. Built for an iPad in landscape.
+A robot-battling reading game for one young reader: listen to a word, tap the one you hear to charge up sparks, then play cards to fix glitchy robots and cheer up grumpy monsters. Built for an iPad in landscape.
 
 **Play:** https://bregan.org/bolt/
 

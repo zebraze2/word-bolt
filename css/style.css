@@ -289,3 +289,27 @@ button{font:inherit;border:0;cursor:pointer;padding:0;background:none;color:inhe
 #closetTabs .tab i{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#E2483D;border:3px solid #fff}
 #closetItems{display:grid;grid-template-columns:repeat(4,clamp(64px,min(16vh,11vw),140px));gap:2.6vh 1.6vh;align-content:start;min-height:57vh}
 #closetItems .item{width:100%}
+
+/* two letters, one sound */
+.badge.multi.pairs b{font-size:calc(var(--b)*.32)}
+.floor .badge.multi.pairs{height:calc(var(--b)*.78)}
+#zonebadge.word,#zonebadge.multi.pairs b{font-size:calc(var(--b)*.5)}
+.choice.long,#readword.long{font-size:clamp(46px,min(10vh,8vw),100px)}
+#newsound{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;gap:4vw;background:rgba(29,36,51,.72)}
+#newsound[hidden]{display:none}
+#newsound b{display:grid;place-items:center;min-width:34vh;height:34vh;padding:0 4vh;border-radius:5vh;background:#FFC531;color:var(--ink);font:700 22vh/1 var(--word);box-shadow:0 1.4vh 0 #C98D00;animation:pop .5s}
+#newsound .pic,#newsound .w{display:none}
+#newsound.word b{min-width:22vh;height:22vh;padding:0 3vh;font-size:13vh}
+#newsound.word .pic{display:block;width:26vh;height:26vh;background:#fff;border-radius:4vh;padding:2vh}
+#newsound .pic svg{width:100%;height:100%}
+#newsound.word .w{display:block;color:#fff;font:700 18vh/1 var(--word)}
+#newsound .l.lit{color:#FFC531}
+
+/* eight floors: thinner rows, five to a floor */
+.floor.small,.floor.small.locked{height:5.7vh;min-height:38px}
+.floor.small .badge{--b:clamp(28px,4.4vh,44px)}
+.floor.cur{height:36vh}
+.floor.monsters{background:linear-gradient(90deg,rgba(217,72,155,.35),rgba(14,154,167,.35))}
+.floor.n5 .slot-bot svg.mini{height:22vh;max-width:13vw}
+.floor.n5 .slot-bot.boss svg.mini{height:26vh}
+#go.bigbtn{width:11.5vh;height:11.5vh;min-width:0;min-height:0;top:1vh}

@@ -13,17 +13,23 @@ export async function initAudio(ids) {
   master = master || ctx.createGain();
   master.gain.value = 1;
   master.connect(ctx.destination);
-  await Promise.all(ids.map(async id => {
-    if (buffers[id]) return;
-    const url = id.startsWith('ph_') ? `audio/phonics/${id.slice(3)}.m4a` : `audio/${id}.m4a`;
-    for (let tries = 0; tries < 3 && !buffers[id]; tries++) {   // retry: a dropped request shouldn't silence a word
-      try {
-        const r = await fetch(url);
-        if (r.ok) buffers[id] = await ctx.decodeAudioData(await r.arrayBuffer());
-        else break;
-      } catch (e) { await wait(200); }
-    }
+  // a few at a time: asking for hundreds at once can make the browser drop some
+  const todo = ids.filter(id => !buffers[id]);
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    while (todo.length) { const id = todo.shift(); await (loading[id] ||= load(id).finally(() => delete loading[id])); }
   }));
+}
+const AT_ONCE = 10, loading = {};
+async function load(id) {
+  if (buffers[id]) return;
+  const url = id.startsWith('ph_') ? `audio/phonics/${id.slice(3)}.m4a` : `audio/${id}.m4a`;
+  for (let tries = 0; tries < 3 && !buffers[id]; tries++) {   // retry: a dropped request shouldn't silence a word
+    try {
+      const r = await fetch(url);
+      if (r.ok) buffers[id] = await ctx.decodeAudioData(await r.arrayBuffer());
+      else break;
+    } catch (e) { await wait(200); }
+  }
 }
 
 function playOne(id) {

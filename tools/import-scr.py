@@ -3,6 +3,7 @@ into trimmed, level-matched clips in audio/phonics/<letter>.m4a.
 
 Source: soundcityreading.net (Kathryn J. Davis), "Individual Alphabet Sounds".
 Free for parents and teachers to use with their own kids; not for profit-making distribution.
+sh, ch and the two th sounds are from "Individual Sound Pictures - Part 2".
 Short o and short u are the "-sh" files (the plain o/u files used by ABC Blast are not short vowels).
 
   cd word-bolt
@@ -14,7 +15,7 @@ import numpy as np, soundfile as sf
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, 'audio', 'scr-raw')
 OUT = os.path.join(ROOT, 'audio', 'phonics')
-NAME = {'o-sh': 'o', 'u-sh': 'u'}
+NAME = {'o-sh': 'o', 'u-sh': 'u', 'th-soft': 'th', 'th-hard': 'th-voiced'}   # th as in bath, and th as in this
 
 def load(path):
     with tempfile.NamedTemporaryFile(suffix='.wav') as t:
@@ -44,6 +45,9 @@ for fn in sorted(os.listdir(RAW)):
     if not fn.endswith('.mp3'): continue
     key = fn[:-4]; letter = NAME.get(key, key)
     a, sr = load(os.path.join(RAW, fn))
+    if key == 'th-soft':   # mostly breath rumble; cut it so the th itself is what gets evened out
+        from scipy.signal import butter, sosfilt
+        a = sosfilt(butter(4, 200, 'high', fs=sr, output='sos'), a).astype(np.float32)
     a = trim(a, sr)
     with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as t:
         sf.write(t.name, a, sr, subtype='PCM_16')

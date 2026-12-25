@@ -27,7 +27,39 @@ export const WORDS = {
     last: [['pen', 'pet', 'peg'], ['bed', 'beg', 'bet'], ['let', 'leg', 'led']],
     pics: [['pen', 'hen'], ['net', 'jet'], ['bed', 'leg']],
   },
+  u: {
+    first: [['bug', 'hug', 'mug', 'rug', 'dug', 'jug', 'tug'], ['run', 'fun', 'sun', 'bun'], ['cut', 'nut', 'hut', 'but'], ['tub', 'rub', 'cub', 'sub']],
+    last: [['bug', 'bus', 'but', 'bud'], ['cup', 'cut', 'cub'], ['run', 'rug', 'rub'], ['hug', 'hut', 'hum']],
+    pics: [['bug', 'mug', 'rug'], ['sun', 'bus', 'tub'], ['cup', 'nut', 'hut']],
+  },
 };
+
+// ---------- two letters, one sound ----------
+// Each word, and the wrong choices that go with it: real words he can read that look or sound close.
+// Left out on purpose: thin/fin (too alike to hear), dish, peck, sob, pup and tuck (the voice says them wrong), and anything with w (no human w recording yet).
+export const PAIRS = {
+  sh: {
+    ship: ['sip', 'hip', 'chip'], shop: ['hop', 'chop', 'mop'], shut: ['hut', 'cut', 'nut'], shed: ['fed', 'led', 'bed'], shin: ['chin', 'pin', 'ship'],
+    fish: ['fit', 'fig', 'fin'], cash: ['cat', 'can', 'mash'], rash: ['rat', 'rag', 'cash'], rush: ['rug', 'run', 'rub'],
+    mash: ['mat', 'map', 'math'], hush: ['hut', 'hug', 'rush'],
+  },
+  ch: {
+    chip: ['ship', 'hip', 'tip'], chop: ['shop', 'hop', 'cop'], chin: ['shin', 'pin', 'chip'], chat: ['cat', 'hat', 'that'], rich: ['rip', 'rid', 'rib'], much: ['mug', 'mud', 'such'], such: ['sun', 'sub', 'much'],
+  },
+  th: {
+    bath: ['bat', 'bag', 'back'], math: ['mat', 'map', 'mash'], path: ['pat', 'pan', 'pack'], moth: ['mop', 'mom', 'mob'], thick: ['sick', 'kick', 'pick'],
+    this: ['hit', 'sit', 'that'], that: ['hat', 'chat', 'cat'], them: ['hem', 'men', 'then'], then: ['ten', 'hen', 'them'],
+  },
+  ck: {
+    duck: ['dug', 'luck', 'deck'], sock: ['rock', 'lock', 'sick'], rock: ['rod', 'rot', 'rob'], lock: ['log', 'lot', 'sock'], back: ['bat', 'bag', 'bath'], pack: ['pat', 'pan', 'path'],
+    kick: ['sick', 'pick', 'kiss'], neck: ['net', 'deck', 'pen'], sick: ['sit', 'sip', 'pick'], pick: ['pig', 'pin', 'pit'], tack: ['tag', 'tap', 'tan'], luck: ['duck', 'lug', 'lock'], deck: ['den', 'neck', 'duck'],
+  },
+};
+export const PAIR_PICS = [['ship', 'chip', 'chin'], ['duck', 'sock', 'lock', 'rock'], ['fish', 'bath', 'moth']];
+export const pairOf = w => Object.keys(PAIRS).find(k => PAIRS[k][w]);
+const pairWords = [...new Set(Object.values(PAIRS).flatMap(g => Object.entries(g).flat(2)))];
+// a word split into its sounds: ship -> sh, i, p
+export const units = w => w.match(/sh|ch|th|ck|ss|[a-z]/g);
 // only used when vowels are mixed (job/jab, him/hem)
 const MIX_EXTRA = ['jab', 'hem'];
 export const poolOf = v => [...new Set([...WORDS[v].first.flat(), ...WORDS[v].last.flat()])];
@@ -35,6 +67,8 @@ export const vowelPool = vs => [...vs].flatMap(v => [...poolOf(v), ...MIX_EXTRA.
 // words that turn into another word when only the middle changes, within these vowels (hot/hit/hat)
 export const swapsOf = (w, vs) => vowelPool(vs).filter(x => x !== w && x[0] === w[0] && x[2] === w[2]);
 export const swapWords = vs => vowelPool(vs).filter(w => swapsOf(w, vs).length >= (vs.length > 2 ? 2 : 1));
+// short u against the other vowels: only the middle changes (cut / cat, bug / big / bag)
+export const U_SWAPS = Object.fromEntries(poolOf('u').map(w => [w, swapsOf(w, 'oiae')]).filter(([, s]) => s.length >= 2));
 // all-four boss pictures: same word, different middle, where we can
 export const MIX_PICS = [['pin', 'pan', 'pen'], ['map', 'mop'], ['hot', 'hat'], ...'oiae'.split('').flatMap(v => WORDS[v].pics)];
 
@@ -121,15 +155,40 @@ export const ZONES = [
         look: { body: '#F2B632', head: '#FFE08A', accent: '#A8231C', eyes: 2, extra: 'king', size: 1.24 } },
     ],
   },
+  // ---------- the monster floors: above the robots, in the same tower ----------
+  {
+    id: 'u', label: 'u', color: '#D9489B', monsters: true, rewards: ['hug', 'tug', 'run', 'mud'],
+    robots: [
+      { id: 'u1', name: 'Gus', mode: 'first', hp: 22, intents: ['z1', 'z2', 'z1'], scene: 'burrow', gear: 'horns', teach: ['u', 'bug'], look: { monster: 'gus', size: .92 } },
+      { id: 'u2', name: 'Bud', mode: 'last', hp: 23, intents: ['z1', 'cloud', 'z2'], scene: 'garden', gear: 'flower', look: { monster: 'bud', size: .98 } },
+      { id: 'u3', name: 'Mud-Pup', mode: 'mixed', hp: 24, intents: ['cloud', 'z1', 'z2'], scene: 'swamp', gear: 'fuzzy', look: { monster: 'mudpup', size: 1 } },
+      { id: 'u4', name: 'Tub-Tub', mode: 'umix', hp: 25, intents: ['z1', 'oil', 'z2'], scene: 'bubbles', gear: 'duck', look: { monster: 'tubtub', size: 1.02 } },
+      { id: 'u5', name: 'Big-Lug', mode: 'boss', boss: true, hp: 34, intents: ['z1', 'cloud', 'z2'], phase2: ['z2', 'bugs', 'z2'], scene: 'jungle', gear: 'fur', look: { monster: 'biglug', size: 1.22 } },
+    ],
+  },
+  {
+    id: 's', label: 'sh ch th ck', tiles: ['sh', 'ch', 'th', 'ck'], color: '#0E9AA7', monsters: true, rewards: ['kick', 'shut', 'lock', 'rush'],
+    robots: [
+      { id: 's1', name: 'Mish-Mash', mode: 'pair', pairs: ['sh'], hp: 24, intents: ['z1', 'z2', 'z1'], scene: 'shipwreck', gear: 'octopus', teach: ['sh', 'ship'], look: { monster: 'mishmash', size: .96 } },
+      { id: 's2', name: 'Chip-Chop', mode: 'pair', pairs: ['ch'], hp: 24, intents: ['z1', 'vines', 'z2'], scene: 'mill', gear: 'chomp', teach: ['ch', 'chip'], look: { monster: 'chipchop', size: 1 } },
+      { id: 's3', name: 'Moth-Moth', mode: 'pair', pairs: ['th'], hp: 25, intents: ['z1', 'cloud', 'z2'], scene: 'meadow', gear: 'moth', teach: ['th', 'moth'], look: { monster: 'mothmoth', size: 1 } },
+      { id: 's4', name: 'Sock-Rock', mode: 'pair', pairs: ['ck'], hp: 26, intents: ['vines', 'z1', 'z2'], scene: 'canyon', gear: 'sock', teach: ['ck', 'sock'], look: { monster: 'sockrock', size: 1.04 } },
+      { id: 's5', name: 'Big-Chuck', mode: 'pairboss', pairs: ['sh', 'ch', 'th', 'ck'], boss: true, hp: 34, intents: ['z1', 'vines', 'z2'], phase2: ['z2', 'cloud', 'z2'], scene: 'lair', gear: 'dragon', look: { monster: 'bigchuck', size: 1.24 } },
+    ],
+  },
 ];
-for (const z of ZONES) for (const r of z.robots) { r.zone = z; r.intro = 'p_intro_' + r.id; }
+// Only the first two on each floor sound words out for him. After that he just hears the word (and still gets it sounded out after a miss).
+const SOUND_OUT = 2;
+for (const z of ZONES) z.robots.forEach((r, i) => { r.zone = z; r.intro = 'p_intro_' + r.id; r.soundsOut = i < SOUND_OUT; });
 export const ROBOTS = ZONES.flatMap(z => z.robots);
-// each trick, and the word card that undoes it
+// each trick, and the word card that undoes it. hide: hits do half. sting: lose a heart each turn. mend: he heals a little each turn.
 export const HAZARDS = {
-  oil: { card: 'mop' },    // slip: lose a heart each turn it's there
-  snow: { card: 'dig' },   // the robot hides behind it: hits do half
-  rat: { card: 'cat' },    // brings the robot its bolts back: it heals a little each turn
-  bugs: { card: 'net' },   // sting: lose a heart each turn they're there
+  oil: { card: 'mop', does: 'sting' },
+  snow: { card: 'dig', does: 'hide' },
+  rat: { card: 'cat', does: 'mend' },
+  bugs: { card: 'net', does: 'sting' },
+  cloud: { card: 'sun', does: 'hide' },
+  vines: { card: 'chop', does: 'sting' },
 };
 
 // ---------- cards ----------
@@ -154,6 +213,16 @@ export const CARDS = {
   jet: { cost: 2, kind: 'atk', dmg: 6, dodge: true },
   pet: { cost: 1, kind: 'def', dodge: true, heal: 2 },
   ten: { cost: 3, kind: 'atk', dmg: 10, heal: 1 },
+  sun: { cost: 1, kind: 'trick', dmg: 2, clears: 'cloud' },
+  hug: { cost: 1, kind: 'def', heal: 3 },
+  tug: { cost: 1, kind: 'atk', dmg: 4 },
+  run: { cost: 1, kind: 'def', dmg: 2, dodge: true },
+  mud: { cost: 2, kind: 'trick', dmg: 6, stun: true },
+  chop: { cost: 1, kind: 'trick', dmg: 2, clears: 'vines' },
+  kick: { cost: 1, kind: 'atk', dmg: 5 },
+  shut: { cost: 1, kind: 'def', dodge: true, stun: true },
+  lock: { cost: 2, kind: 'trick', dmg: 7, stun: true },
+  rush: { cost: 3, kind: 'atk', dmg: 13 },
 };
 export const START_DECK = ['bop', 'bop', 'bop', 'hop', 'hop', 'pop'];
 
@@ -163,7 +232,7 @@ export const HAND_SIZE = 3;
 // stars from words read right: 3 at 90%+, 2 at 75%+. A score only, never a gate.
 export const starsFor = (ok, n) => !n ? 1 : ok / n >= .9 ? 3 : ok / n >= .75 ? 2 : 1;
 
-const words = [...new Set([...vowelPool('oiae'), ...Object.keys(CARDS)])];
+const words = [...new Set([...vowelPool('oiaeu'), ...pairWords, ...Object.keys(CARDS)])];
 export const CLIPS = {
   ...Object.fromEntries(words.map(w => ['w_' + w, w])),
   p_find: 'Listen, and tap the word you hear.',
@@ -260,9 +329,44 @@ export const CLIPS = {
   p_buy_dino: 'You got a baby dinosaur! It will follow you everywhere.',
   p_floor: 'You fixed every robot on this floor! A new floor is open!',
   p_allfloors: 'You fixed every robot in the whole factory! You are a reading champion!',
+  p_monsters: 'Look! A secret door opened at the top of the tower! There are monsters up there!',
+  p_new: 'Here is a new sound.',
+  p_new_pair: 'Look! These two letters team up to make just one sound.',
+  p_win_m: "You did it! The monster isn't grumpy any more, and now it's your friend!",
+  p_stars1_m: 'You made a new friend! Play again any time to win more stars.',
+  p_floor_m: 'You made friends with every monster on this floor! A new floor is open!',
+  p_allfloors_m: 'You made friends with every monster in the whole tower! You are a reading champion!',
+  p_monstergear: 'Make friends with a monster to win this one!',
+  p_cloud: 'He is hiding in a dark cloud! Tap your sun card to chase it away.',
+  p_vines: 'Pokey vines! Tap your chop card to cut them down.',
+  p_ouch_vines: 'Ouch! Pokey!',
+  p_intro_u1: 'Welcome to the monster cave! Here comes Gus! He is very grumpy. Read words to cheer him up!',
+  p_intro_u2: 'Welcome to the midnight garden! Here comes Bud! He hides in a dark cloud, so here is a sun card to chase it away. Listen to the end of each word.',
+  p_intro_u3: 'Welcome to the muddy swamp! Here comes Mud-Pup! From now on, no more sounding out. Just listen to the word, and look at every letter!',
+  p_intro_u4: 'Welcome to bubble land! Here comes Tub-Tub! Now the middle sound changes. Look at the middle letter!',
+  p_intro_u5: "Deep in the jungle... Uh oh! It's the big boss monster, Big-Lug! Use everything you've learned!",
+  p_intro_s1: 'Another new floor! Welcome to the sunken ship! Here comes Mish-Mash!',
+  p_intro_s2: 'Welcome to the chopping mill! Here comes Chip-Chop! He grows pokey vines, so here is a chop card to cut them down.',
+  p_intro_s3: 'Welcome to the moonlight meadow! Here comes Moth-Moth! Just listen to the word this time.',
+  p_intro_s4: 'Welcome to the rocky canyon! Here comes Sock-Rock! Why is he wearing a sock on his head?',
+  p_intro_s5: "Welcome to the dragon's lair... Uh oh! It's the biggest monster of them all, Big-Chuck! Look for the letters that team up!",
+  p_gear_horns: 'You won a furry monster hat! Now you are wearing it.',
+  p_gear_flower: 'You won a flower crown! Now you are wearing it.',
+  p_gear_fuzzy: 'You won a fuzzy monster suit! Now you are wearing it.',
+  p_gear_duck: 'You won a rubber duck! It will follow you everywhere.',
+  p_gear_fur: 'You won a shaggy monster cape! Now you are wearing it.',
+  p_gear_octopus: 'You won a baby octopus! It will follow you everywhere.',
+  p_gear_chomp: 'You won a chomping blaster! Now you are wearing it.',
+  p_gear_moth: 'You won moth wings! Now you are wearing them.',
+  p_gear_sock: 'You won a silly sock hat! Now you are wearing it.',
+  p_gear_dragon: 'You won the dragon suit! You are the monster champion!',
 };
-export const LETTERS = [...new Set(words.join(''))];
-// Every letter sound is a Sound City Reading recording in audio/phonics (tools/import-scr.py).
-export const letterClip = l => 'ph_' + l;
-// word clips a robot can ask for (its own vowels, plus earlier ones for review), so each battle loads only what it needs
-export const clipsFor = r => vowelPool(r.vowels || 'oiae'.slice(0, 'oiae'.indexOf(r.zone.id) + 1)).map(w => 'w_' + w);
+// Every sound is a Sound City Reading recording in audio/phonics (tools/import-scr.py). c, k and ck share one; ss is s.
+const SAME_SOUND = { k: 'c', ck: 'c', ss: 's' };
+const VOICED_TH = ['this', 'that', 'then', 'them'];   // th as in this, not as in bath
+export const unitClip = (u, word) => 'ph_' + (u === 'th' && VOICED_TH.includes(word) ? 'th-voiced' : SAME_SOUND[u] || u);
+export const wordSounds = w => units(w).map(u => unitClip(u, w));
+export const SOUND_CLIPS = [...new Set(words.flatMap(wordSounds))];
+// word clips a robot can ask for (its own sounds, plus earlier ones for review), so each battle loads only what it needs
+export const clipsFor = r => (r.pairs ? [...new Set([...pairWords, ...vowelPool('u')])]
+  : vowelPool(r.vowels || { o: 'o', i: 'oi', a: 'oia', e: 'oiae', u: 'oiaeu' }[r.zone.id])).map(w => 'w_' + w);

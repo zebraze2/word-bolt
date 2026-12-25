@@ -5,5 +5,6 @@ audio/scr-raw/
 audio/try/
 audio/phonics-old/
 phonics.html
+listen.html
 __pycache__/
 .vercel
