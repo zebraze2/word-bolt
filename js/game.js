@@ -24,8 +24,18 @@ function loadSave() {
   }
   return { v: 1, stars: {}, deck: START_DECK.slice(), words: {}, sawMap: false, unlocked: false, gear: [], wear: {}, coins: 0 };
 }
+// Wins are also kept on their own, and only ever go up. If an old copy of the game is still open in another tab
+// and writes over the save, the wins are still here.
+const WINS = KEY + '-wins';
+const readWins = () => { try { return JSON.parse(localStorage.getItem(WINS)) || {}; } catch (e) { return {}; } };
 const save = loadSave();
+function addWins() {
+  for (const [id, n] of Object.entries(readWins())) if (n > (save.stars[id] || 0)) save.stars[id] = n;
+}
+addWins();
 function persist() {
+  addWins();
+  try { localStorage.setItem(WINS, JSON.stringify(save.stars)); } catch (e) {}
   const j = JSON.stringify(save);
   try { localStorage.setItem(KEY, j); localStorage.setItem(KEY + '-backup', j); } catch (e) {}
 }
@@ -43,12 +53,14 @@ function keepFight() {
 }
 // Gear came in after some robots were already fixed: hand over anything he earned but never got.
 let gaveOldGear = false;
-for (const r of ROBOTS) {
+const giveGear = () => ROBOTS.forEach(r => {
   if (r.gear && beaten(r) && !save.gear.includes(r.gear)) {
     const g = GEAR[r.gear];
     save.gear.push(r.gear); save.wear[g.slot] = g.value; gaveOldGear = true;
   }
-}
+});
+giveGear();
+persist();
 if (gaveOldGear) { save.newGear = true; persist(); }
 const playable = r => save.unlocked || params.has('unlock') || beaten(r) || r === nextRobot();
 
@@ -200,9 +212,9 @@ function uMix() {
   return { target, choices: shuffle(choices) };
 }
 // sh, ch, th, ck: each word has its own wrong choices, picked to look or sound close
-function pairQ(pairs) {
+function pairQ(pairs, only) {
   const near = Object.assign({}, ...pairs.map(p => PAIRS[p]));
-  const target = freshTarget(Object.keys(near));
+  const target = freshTarget(only || Object.keys(near));
   const others = shuffle([...near[target]]).slice(0, 2);
   // sometimes the plain word is the answer (sip, not ship), so "tap the longest one" never works
   const plain = others.find(w => !pairOf(w) && w !== S.lastPlain);
@@ -243,8 +255,8 @@ function nextQuestion() {
     q = m === 'final' && k % 3 === 2 && !back ? picture(MIX_PICS)
       : back && !swapWords(r.vowels).includes(back) ? mixed(poolOf(back[1])) : vowelMix(r.vowels);
   } else if (m === 'pair' || m === 'pairboss') {
-    q = back ? askBack(back) : m === 'pairboss' && k % 3 === 2 ? picture(PAIR_PICS)
-      : m === 'pair' && k % REVIEW_EVERY === 3 ? review(r) : pairQ(r.pairs);
+    q = back ? askBack(back) : m === 'pairboss' && k % 3 === 2 ? picture(r.pics)
+      : m === 'pair' && k % REVIEW_EVERY === 3 ? review(r) : pairQ(r.pairs, r.only);
   } else if (m === 'umix') q = uMix();
   else if (m === 'boss' && r.zone.id === 'u' && !back && k % 3 === 1) q = uMix();
   else if (m === 'first') q = fromSets(WORDS[r.zone.id].first);
@@ -295,10 +307,10 @@ const sayWord = word => S.robot.soundsOut ? say('w_' + word, 800, ...wordSounds(
 async function teachSound(r) {
   const [u, word] = r.teach;
   const box = $('#newsound');
-  box.innerHTML = `<b>${u}</b><span class="pic">${PICS[word]}</span><span class="w">${letters(word)}</span>`;
+  box.innerHTML = `<b>${u}</b>${PICS[word] ? `<span class="pic">${PICS[word]}</span>` : ''}<span class="w">${letters(word)}</span>`;
   box.hidden = false; sfx.boing();
   const lit = on => box.querySelectorAll('.w .l').forEach((l, i) => l.classList.toggle('lit', on && units(word)[i] === u));
-  await say(u.length > 1 ? 'p_new_pair' : 'p_new');
+  await say(unitClip(u, word) === 'ph_th-voiced' ? 'p_new_way' : u.length > 1 ? 'p_new_pair' : 'p_new');
   await say(unitClip(u, word), 700, unitClip(u, word));
   await wait(400);
   box.classList.add('word'); lit(true);
@@ -744,7 +756,7 @@ function openParent() {
   const rows = ROBOTS.map(r => {
     const st = save.stars[r.id] || 0;
     const what = { first: 'First sound changes', last: 'Last sound changes', mixed: 'First or last changes', boss: 'Boss: mixed + read it yourself', vowel: 'Middle sound changes', final: 'Middle sound changes + read it yourself', umix: 'Middle sound changes: u against the others', pair: 'Two letters, one sound', pairboss: 'Boss: all of them + read it yourself' }[r.mode];
-    return `<tr><td>${r.name}</td><td>${[...(r.pairs || r.vowels || r.zone.id)].join(' · ')}</td><td>${what}</td><td>${st ? '★'.repeat(st) : '–'}</td><td>${beaten(r) ? 'Beaten' : 'Not yet'}</td></tr>`;
+    return `<tr><td>${r.name}</td><td>${[...(r.pairs || r.vowels || r.zone.id)].join(' · ')}</td><td>${what}</td><td>${st ? '★'.repeat(st) : '–'}</td><td>${beaten(r) ? 'Beaten' : `<button class="pwin" data-id="${r.id}">He beat this</button>`}</td></tr>`;
   }).join('');
   const words = Object.entries(save.words).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n);
   const wrows = words.map(([w, s]) => {
@@ -752,13 +764,21 @@ function openParent() {
     return `<tr><td class="w">${w}</td><td>${s.n}</td><td class="${pct < 75 ? 'low' : ''}">${pct}%</td></tr>`;
   }).join('') || '<tr><td colspan="3">No words read yet.</td></tr>';
   $('#pbody').innerHTML = `
-    <p>Fixing a robot always opens the next one. Stars are a score he can replay to raise: 3★ at 90%+ read right, 2★ at 75%+. A missed word comes back two questions later; reading it right then counts toward his stars. The word table below only counts first tries, so it shows what to practise. From the short i floor on, the third robot and the boss also ask older vowels, mostly words he has missed. The first two on each floor sound each word out for him; after that he just hears the word, and it is sounded out only if he misses it.</p>
+    <p>Fixing a robot always opens the next one. If the game ever loses a win, tap “He beat this” to give it back, with everything before it. Stars are a score he can replay to raise: 3★ at 90%+ read right, 2★ at 75%+. A missed word comes back two questions later; reading it right then counts toward his stars. The word table below only counts first tries, so it shows what to practise. From the short i floor on, the third robot and the boss also ask older vowels, mostly words he has missed. The first two on each floor sound each word out for him; after that he just hears the word, and it is sounded out only if he misses it.</p>
     <table><tr><th>Name</th><th>Sound</th><th>Practice</th><th>Best</th><th>Status</th></tr>${rows}</table>
     <table><tr><th>Word</th><th>Times</th><th>First try</th></tr>${wrows}</table>
     <div class="acts"><button id="punlock">${save.unlocked ? 'Lock robots again' : 'Unlock every robot'}</button><button id="preset" class="warn">Erase progress</button></div>`;
+  // for a win the game lost: gives him that one and everything before it (three stars, plus the prizes)
+  document.querySelectorAll('#pbody .pwin').forEach(b => { b.onclick = () => {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to mark it'; return; }
+    ROBOTS.slice(0, ROBOTS.findIndex(r => r.id === b.dataset.id) + 1).forEach(r => { if (!beaten(r)) save.stars[r.id] = 3; if (save.fights) delete save.fights[r.id]; });
+    gaveOldGear = false; giveGear(); if (gaveOldGear) save.newGear = true;
+    persist(); openFloor = null; renderHero(); renderMap(); openParent();
+  }; });
   $('#punlock').onclick = () => { save.unlocked = !save.unlocked; persist(); renderMap(); openParent(); };
   $('#preset').onclick = e => {
     if (e.target.dataset.sure) {
+      localStorage.removeItem(WINS);
       Object.assign(save, { stars: {}, deck: START_DECK.slice(), words: {}, unlocked: false, gear: [], wear: {}, coins: 0, newGear: false, fights: {} });
       persist(); renderMap(); openParent();
     } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }

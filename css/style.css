@@ -319,3 +319,8 @@ button{font:inherit;border:0;cursor:pointer;padding:0;background:none;color:inhe
 #back{position:relative;z-index:8;width:clamp(44px,6.4vh,64px);height:clamp(44px,6.4vh,64px);margin:-.6vh 0;border-radius:50%;background:var(--blue);display:grid;place-items:center;box-shadow:0 3px 0 #1B47AE}
 #back svg{width:62%;height:62%}
 #back:active{transform:translateY(2px);box-shadow:0 1px 0 #1B47AE}
+
+/* nine floors */
+.floor.small,.floor.small.locked{height:4.8vh;min-height:36px}
+.floor.small .badge{--b:clamp(26px,3.7vh,40px)}
+#pbody .pwin{padding:6px 12px;border-radius:9px;background:#E4ECFA;color:#1A47B0;font-weight:700}

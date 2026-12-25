@@ -36,18 +36,19 @@ export const WORDS = {
 
 // ---------- two letters, one sound ----------
 // Each word, and the wrong choices that go with it: real words he can read that look or sound close.
-// Left out on purpose: thin/fin (too alike to hear), dish, peck, sob, pup and tuck (the voice says them wrong), and anything with w (no human w recording yet).
+// Left out on purpose: thin/fin (too alike to hear), dish, peck, sob, pup, tuck and chick (the voice says them wrong; chick comes out as check), and anything with w (no human w recording yet).
 export const PAIRS = {
   sh: {
     ship: ['sip', 'hip', 'chip'], shop: ['hop', 'chop', 'mop'], shut: ['hut', 'cut', 'nut'], shed: ['fed', 'led', 'bed'], shin: ['chin', 'pin', 'ship'],
     fish: ['fit', 'fig', 'fin'], cash: ['cat', 'can', 'mash'], rash: ['rat', 'rag', 'cash'], rush: ['rug', 'run', 'rub'],
-    mash: ['mat', 'map', 'math'], hush: ['hut', 'hug', 'rush'],
+    mash: ['mat', 'map', 'math'], hush: ['hut', 'hug', 'rush'], shot: ['hot', 'shop', 'not'], dash: ['dad', 'cash', 'mash'],
   },
   ch: {
     chip: ['ship', 'hip', 'tip'], chop: ['shop', 'hop', 'cop'], chin: ['shin', 'pin', 'chip'], chat: ['cat', 'hat', 'that'], rich: ['rip', 'rid', 'rib'], much: ['mug', 'mud', 'such'], such: ['sun', 'sub', 'much'],
+    check: ['neck', 'deck', 'chin'], chug: ['hug', 'mug', 'jug'],
   },
   th: {
-    bath: ['bat', 'bag', 'back'], math: ['mat', 'map', 'mash'], path: ['pat', 'pan', 'pack'], moth: ['mop', 'mom', 'mob'], thick: ['sick', 'kick', 'pick'],
+    bath: ['bat', 'bag', 'back'], math: ['mat', 'map', 'mash'], path: ['pat', 'pan', 'pack'], moth: ['mop', 'mom', 'mob'], thick: ['sick', 'kick', 'pick'], thud: ['mud', 'bud', 'dug'],
     this: ['hit', 'sit', 'that'], that: ['hat', 'chat', 'cat'], them: ['hem', 'men', 'then'], then: ['ten', 'hen', 'them'],
   },
   ck: {
@@ -166,14 +167,25 @@ export const ZONES = [
       { id: 'u5', name: 'Big-Lug', mode: 'boss', boss: true, hp: 34, intents: ['z1', 'cloud', 'z2'], phase2: ['z2', 'bugs', 'z2'], scene: 'jungle', gear: 'fur', look: { monster: 'biglug', size: 1.22 } },
     ],
   },
+  // sh, ch, th and ck get several levels each, over two floors. `only` narrows a level to some of its words.
   {
-    id: 's', label: 'sh ch th ck', tiles: ['sh', 'ch', 'th', 'ck'], color: '#0E9AA7', monsters: true, rewards: ['kick', 'shut', 'lock', 'rush'],
+    id: 's', label: 'sh ch', tiles: ['sh', 'ch'], color: '#0E9AA7', monsters: true, rewards: ['shut', 'rush'],
     robots: [
-      { id: 's1', name: 'Mish-Mash', mode: 'pair', pairs: ['sh'], hp: 24, intents: ['z1', 'z2', 'z1'], scene: 'shipwreck', gear: 'octopus', teach: ['sh', 'ship'], look: { monster: 'mishmash', size: .96 } },
+      { id: 's1', name: 'Mish-Mash', mode: 'pair', pairs: ['sh'], only: ['ship', 'shop', 'shut', 'shed', 'shin', 'shot'], hp: 22, intents: ['z1', 'z2', 'z1'], scene: 'shipwreck', gear: 'octopus', teach: ['sh', 'ship'], look: { monster: 'mishmash', size: .96 } },
+      { id: 's6', name: 'Cash-Dash', mode: 'pair', pairs: ['sh'], only: ['fish', 'cash', 'rash', 'rush', 'mash', 'hush', 'dash'], hp: 23, intents: ['z1', 'cloud', 'z2'], scene: 'treasure', gear: 'crab', look: { monster: 'cashdash', size: 1 } },
       { id: 's2', name: 'Chip-Chop', mode: 'pair', pairs: ['ch'], hp: 24, intents: ['z1', 'vines', 'z2'], scene: 'mill', gear: 'chomp', teach: ['ch', 'chip'], look: { monster: 'chipchop', size: 1 } },
-      { id: 's3', name: 'Moth-Moth', mode: 'pair', pairs: ['th'], hp: 25, intents: ['z1', 'cloud', 'z2'], scene: 'meadow', gear: 'moth', teach: ['th', 'moth'], look: { monster: 'mothmoth', size: 1 } },
+      { id: 's7', name: 'Chin-Shin', mode: 'pair', pairs: ['sh', 'ch'], only: ['ship', 'chip', 'shop', 'chop', 'shin', 'chin', 'mash', 'rush', 'much', 'such', 'chat', 'cash'], hp: 25, intents: ['vines', 'z1', 'z2'], scene: 'savanna', gear: 'spots', look: { monster: 'chinshin', size: 1 } },
+      { id: 's8', name: 'Big-Munch', mode: 'pairboss', pairs: ['sh', 'ch'], pics: [['ship', 'chip', 'chin'], ['fish', 'ship', 'chip']], boss: true, hp: 30, intents: ['z1', 'oil', 'z2'], phase2: ['z2', 'vines', 'z2'], scene: 'kitchen', gear: 'burger', look: { monster: 'bigmunch', size: 1.2 } },
+    ],
+  },
+  {
+    id: 't', label: 'th ck', tiles: ['th', 'ck'], color: '#0E9AA7', monsters: true, rewards: ['kick', 'lock'],
+    robots: [
+      { id: 's3', name: 'Moth-Moth', mode: 'pair', pairs: ['th'], only: ['bath', 'math', 'path', 'moth', 'thick', 'thud'], hp: 24, intents: ['z1', 'cloud', 'z2'], scene: 'meadow', gear: 'moth', teach: ['th', 'moth'], look: { monster: 'mothmoth', size: 1 } },
+      { id: 't2', name: 'Thud-Thud', mode: 'pair', pairs: ['th'], hp: 25, intents: ['cloud', 'z1', 'z2'], scene: 'storm', gear: 'storm', teach: ['th', 'that'], look: { monster: 'thudthud', size: 1.04 } },
       { id: 's4', name: 'Sock-Rock', mode: 'pair', pairs: ['ck'], hp: 26, intents: ['vines', 'z1', 'z2'], scene: 'canyon', gear: 'sock', teach: ['ck', 'sock'], look: { monster: 'sockrock', size: 1.04 } },
-      { id: 's5', name: 'Big-Chuck', mode: 'pairboss', pairs: ['sh', 'ch', 'th', 'ck'], boss: true, hp: 34, intents: ['z1', 'vines', 'z2'], phase2: ['z2', 'cloud', 'z2'], scene: 'lair', gear: 'dragon', look: { monster: 'bigchuck', size: 1.24 } },
+      { id: 't4', name: 'Back-Pack', mode: 'pair', pairs: ['th', 'ck'], only: ['bath', 'back', 'path', 'pack', 'math', 'moth', 'thick', 'sick', 'pick', 'kick', 'sock', 'lock', 'duck', 'that'], hp: 27, intents: ['z1', 'bugs', 'z2'], scene: 'camp', gear: 'lantern', look: { monster: 'backpack', size: 1 } },
+      { id: 's5', name: 'Big-Chuck', mode: 'pairboss', pairs: ['sh', 'ch', 'th', 'ck'], pics: PAIR_PICS, boss: true, hp: 34, intents: ['z1', 'vines', 'z2'], phase2: ['z2', 'cloud', 'z2'], scene: 'lair', gear: 'dragon', look: { monster: 'bigchuck', size: 1.24 } },
     ],
   },
 ];
@@ -345,9 +357,20 @@ export const CLIPS = {
   p_intro_u3: 'Welcome to the muddy swamp! Here comes Mud-Pup! From now on, no more sounding out. Just listen to the word, and look at every letter!',
   p_intro_u4: 'Welcome to bubble land! Here comes Tub-Tub! Now the middle sound changes. Look at the middle letter!',
   p_intro_u5: "Deep in the jungle... Uh oh! It's the big boss monster, Big-Lug! Use everything you've learned!",
+  p_new_way: 'Look! The same two letters can make another sound, too.',
+  p_intro_s6: 'Welcome to treasure island! Here comes Cash-Dash! Listen to the end of each word.',
+  p_intro_s7: 'Welcome to the grassland, where the sun is going down! Here comes Chin-Shin! These two sounds are very close. Listen carefully!',
+  p_intro_s8: "Welcome to the giant kitchen... Uh oh! It's the big boss, Big-Munch, and he is hungry! Use everything you've learned!",
+  p_intro_t2: 'Boom! Welcome to thunder mountain! Here comes Thud-Thud! Stomp, stomp, stomp!',
+  p_intro_t4: 'Welcome to the campsite! Here comes Back-Pack! Look closely at the end of each word.',
+  p_gear_crab: 'You won a baby crab! It will follow you everywhere.',
+  p_gear_spots: 'You won a spotty giraffe suit! Now you are wearing it.',
+  p_gear_burger: 'You won a burger hat! Now you are wearing it.',
+  p_gear_storm: 'You won a thunder cape! Now you are wearing it.',
+  p_gear_lantern: 'You won a lantern blaster! Now you are wearing it.',
   p_intro_s1: 'Another new floor! Welcome to the sunken ship! Here comes Mish-Mash!',
   p_intro_s2: 'Welcome to the chopping mill! Here comes Chip-Chop! He grows pokey vines, so here is a chop card to cut them down.',
-  p_intro_s3: 'Welcome to the moonlight meadow! Here comes Moth-Moth! Just listen to the word this time.',
+  p_intro_s3: 'Another new floor! Welcome to the moonlight meadow! Here comes Moth-Moth!',
   p_intro_s4: 'Welcome to the rocky canyon! Here comes Sock-Rock! Why is he wearing a sock on his head?',
   p_intro_s5: "Welcome to the dragon's lair... Uh oh! It's the biggest monster of them all, Big-Chuck! Look for the letters that team up!",
   p_gear_horns: 'You won a furry monster hat! Now you are wearing it.',

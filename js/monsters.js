@@ -69,6 +69,13 @@ const MONSTERS = {
     <path d="M22 88 C16 30 46 8 75 8 C104 8 134 30 128 88 C128 126 110 140 75 140 C40 140 22 126 22 88Z" fill="#9B6BDB"/>
     <path d="M75 8 C104 8 134 30 129 76 L96 66 L82 38Z" fill="#FFB84D"/><path d="M22 96 L52 104 L58 138 C36 134 23 120 22 96Z" fill="#4FD1C0"/><path d="M80 38 L96 67 L128 77 M22 96 L52 104 L58 138" stroke="#fff" stroke-width="3.5" stroke-dasharray="7 6" fill="none"/>
     ${eye(52, 70, 17)}${eye(98, 76, 12)}${face(75, 109, 17, { brows: brow(31, 46, 64, 54, '#5B2F97') + brow(115, 58, 89, 62, '#5B2F97'), cheeks: 34 })}` },
+  // a treasure chest that runs away with the coins
+  cashdash: { top: 0, art: `${ground(66)}
+    ${mirror('<path d="M52 150 V174 M36 177 H56" stroke="#8A5A34" stroke-width="12" stroke-linecap="round"/><path d="M14 118 Q-8 112 -10 90" stroke="#8A5A34" stroke-width="13" fill="none" stroke-linecap="round"/>')}
+    <path d="M10 62 C6 14 30 2 75 2 C120 2 144 14 140 62Z" fill="#B9753C"/><path d="M36 60 V8 M114 60 V8" stroke="#FFC531" stroke-width="10"/><path d="M10 62 C6 14 30 2 75 2 C120 2 144 14 140 62" fill="none" stroke="#7A4A24" stroke-width="5"/>
+    <path d="M14 60 H136 V96 H14Z" fill="#3A2115"/>${many(12, i => `<circle cx="${22 + i * 9.6}" cy="${84 + (i % 3) * 4}" r="10" fill="#FFD84D" stroke="#C98D00" stroke-width="2.5"/>`)}<path d="M40 82 l9 -13 9 13 -9 12z" fill="#E2483D"/><path d="M98 80 l8 -11 8 11 -8 11z" fill="#34B3E8"/>
+    <path d="M8 92 H142 V152 Q142 160 134 160 H16 Q8 160 8 152Z" fill="#A0622F"/><path d="M8 124 H142" stroke="#7A4A24" stroke-width="3"/><path d="M8 95 H142" stroke="#FFC531" stroke-width="9"/><path d="M22 96 V158 M128 96 V158" stroke="#FFC531" stroke-width="10"/>
+    ${eye(54, 36, 15)}${eye(96, 36, 15)}${face(75, 128, 21, { brows: brow(34, 13, 65, 24, '#5A3418') + brow(116, 13, 85, 24, '#5A3418'), cheeks: 35 })}` },
   // beaver-toothed chopper
   chipchop: { top: 6, art: `${ground(64)}
     <path d="M116 150 C150 160 172 134 166 98 C150 92 134 106 124 128Z" fill="#7A4A24"/><path d="M130 146 L158 104 M140 150 L164 118 M126 134 L148 102" stroke="#5A3418" stroke-width="3"/>
@@ -79,12 +86,35 @@ const MONSTERS = {
     <path d="M59 92 H74 V121 Q66 125 59 121Z M76 92 H91 V121 Q84 125 76 121Z" fill="#fff" stroke="#E3D3BC" stroke-width="2.5"/>
     <g class="glitch">${brow(36, 33, 64, 43, '#7A3A0E')}${brow(114, 33, 86, 43, '#7A3A0E')}<path d="M42 97 Q75 80 108 97" stroke="#7A3A0E" stroke-width="5" fill="none" stroke-linecap="round"/></g>
     <g class="heart" opacity="0"><path d="M42 86 Q75 104 108 86" stroke="#7A3A0E" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="34" cy="76" r="8" fill="#FF7BA0" opacity=".6"/><circle cx="116" cy="76" r="8" fill="#FF7BA0" opacity=".6"/></g>` },
+  // tall and spotty, all chin and shins
+  chinshin: { top: -14, art: `${ground(50)}
+    ${mirror('<path d="M56 112 L48 150 L54 178" stroke="#F2B544" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="149" r="8" fill="#B8702A"/><path d="M40 180 H58" stroke="#7A4A24" stroke-width="10" stroke-linecap="round"/><path d="M34 88 Q6 100 12 128" stroke="#F2B544" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M56 14 V-6" stroke="#B8702A" stroke-width="7" stroke-linecap="round"/><circle cx="56" cy="-7" r="7" fill="#7A4A24"/><path d="M38 28 Q12 14 8 32 Q18 44 38 40Z" fill="#E09C2E"/>')}
+    <rect x="34" y="72" width="82" height="50" rx="22" fill="#F2B544"/><path d="M34 34 C34 4 116 4 116 34 L122 84 C122 112 100 118 75 118 C50 118 28 112 28 84Z" fill="#FFCB5C"/>
+    <g fill="#C98235"><circle cx="75" cy="17" r="7"/><circle cx="40" cy="60" r="7"/><circle cx="111" cy="62" r="7"/><circle cx="97" cy="20" r="4.5"/><circle cx="52" cy="22" r="4.500"/></g>
+    <path d="M32 80 C38 66 112 66 118 80 C120 110 98 116 75 116 C52 116 30 110 32 80Z" fill="#FFE3A3"/><path d="M75 104 v9" stroke="#E0B45E" stroke-width="4" stroke-linecap="round"/><circle cx="66" cy="71" r="3" fill="#7A4A24"/><circle cx="84" cy="71" r="3" fill="#7A4A24"/>
+    ${eye(56, 45, 13)}${eye(94, 45, 13)}${face(75, 86, 19, { brows: brow(38, 24, 65, 33, '#7A4A24') + brow(112, 24, 85, 33, '#7A4A24'), cheeks: 34 })}` },
+  // boss: a giant hungry burger
+  bigmunch: { top: 2, art: `${ground(76)}
+    ${mirror('<path d="M46 160 V176" stroke="#B8702A" stroke-width="22" stroke-linecap="round"/><path d="M34 180 H56" stroke="#7A4A24" stroke-width="10" stroke-linecap="round"/><path d="M6 104 C-20 104 -28 80 -22 62" stroke="#E09C4A" stroke-width="18" fill="none" stroke-linecap="round"/>')}
+    <path d="M-22 66 V24 M-32 22 V38 Q-22 48 -12 38 V22" stroke="#B9C4D6" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M172 66 V38" stroke="#7A4A24" stroke-width="8" stroke-linecap="round"/><path d="M168 42 C160 18 168 6 180 4 V42Z" fill="#DCE3EE"/>
+    <path d="M4 136 H146 C146 160 126 168 75 168 C24 168 4 160 4 136Z" fill="#E09C4A"/>
+    <path d="M0 126 q0 -10 10 -10 H140 q10 0 10 10 q0 12 -10 12 H10 q-10 0 -10 -12z" fill="#7A3F1F"/><path d="M4 114 H146 L128 128 L112 116 L92 134 L74 116 L50 130 L34 116 L18 126Z" fill="#FFC531"/>
+    <path d="M-4 104 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t18 0 q4 14 -8 14 H4 q-12 0 -8 -14z" fill="#5CC25A"/><rect x="6" y="94" width="138" height="12" rx="6" fill="#E2483D"/>
+    <path d="M2 96 C-2 34 30 4 75 4 C120 4 152 34 148 96Z" fill="#F0AE5A"/><g fill="#FFF1D0"><ellipse cx="40" cy="25" rx="5" ry="3" transform="rotate(-30 40 25)"/><ellipse cx="75" cy="13" rx="5" ry="3"/><ellipse cx="108" cy="24" rx="5" ry="3" transform="rotate(30 108 24)"/><ellipse cx="18" cy="56" rx="5" ry="3" transform="rotate(-60 18 56)"/><ellipse cx="132" cy="56" rx="5" ry="3" transform="rotate(60 132 56)"/></g>
+    ${eye(50, 48, 14)}${eye(100, 48, 14)}${face(75, 77, 24, { brows: brow(30, 27, 64, 37, '#8A4F1E') + brow(120, 27, 86, 37, '#8A4F1E'), cheeks: 43 })}` },
   // fuzzy moth with big patterned wings
   mothmoth: { top: -14, art: `${ground(44)}
     ${mirror('<path d="M66 90 C40 14 -34 18 -40 62 C-40 100 14 116 62 112Z" fill="#6C7BE0"/><path d="M64 110 C22 108 -14 134 0 162 C24 178 56 152 68 130Z" fill="#8E9BF2"/><circle cx="-4" cy="66" r="19" fill="#FFE27A"/><circle cx="-4" cy="66" r="9" fill="#3A3F8F"/><circle cx="24" cy="142" r="10" fill="#FFB3D1"/>')}
     ${mirror('<path d="M60 30 Q50 4 28 -6" stroke="#F2E2C4" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M52 14 l-13 5 M42 4 l-12 7 M54 13 l-3 -13 M43 3 l1 -13" stroke="#F2E2C4" stroke-width="4" stroke-linecap="round"/><path d="M62 164 V180" stroke="#8D7A5C" stroke-width="8" stroke-linecap="round"/>')}
     ${fluff(75, 130, 30, 38, 12, 5, '#E8D3AC')}<path d="M48 124 Q75 136 102 124 M47 142 Q75 154 103 142" stroke="#C9AE80" stroke-width="6" fill="none"/>${fluff(75, 62, 40, 36, 15, 5, '#FFF1D6')}
     ${eye(57, 58, 16)}${eye(93, 58, 16)}${face(75, 84, 12, { brows: brow(37, 34, 66, 43, '#8D7A5C') + brow(113, 34, 84, 43, '#8D7A5C'), cheeks: 31 })}` },
+  // a stomping thunder elephant
+  thudthud: { top: -4, art: `${ground(72)}
+    <path d="M22 128 C22 98 128 98 128 128 V150 H22Z" fill="#6F86B8"/>${mirror('<path d="M24 128 H62 V170 Q62 182 50 182 H22 Q10 182 12 168Z" fill="#7F97CA"/><g fill="#E8EEF9"><ellipse cx="22" cy="178" rx="6" ry="5"/><ellipse cx="37" cy="179" rx="6" ry="5"/><ellipse cx="52" cy="178" rx="6" ry="5"/></g><path d="M42 26 C-2 -4 -34 34 -20 78 C-10 104 24 104 40 84Z" fill="#6F86B8"/><path d="M34 40 C6 22 -16 44 -8 74 C0 90 20 90 34 76Z" fill="#F3B6CC"/>')}
+    <path d="M28 60 C28 14 122 14 122 60 C124 104 106 118 75 118 C44 118 26 104 28 60Z" fill="#8FA7DA"/>
+    <path d="M66 -2 L56 16 H70 L62 34 L88 10 H74 L84 -2Z" fill="#FFD23F" stroke="#C98D00" stroke-width="2.5" stroke-linejoin="round"/>
+    ${mirror('<path d="M48 98 Q38 124 54 128 Q56 112 62 102Z" fill="#fff"/>')}
+    ${eye(50, 58, 13)}${eye(100, 58, 13)}${face(75, 98, 17, { brows: brow(32, 37, 63, 47, '#40537F') + brow(118, 37, 87, 47, '#40537F'), cheeks: 34 })}<path d="M64 66 C64 58 86 58 86 66 V84 C86 100 108 96 104 82" stroke="#7F97CA" stroke-width="15" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M68 74 H82 M69 84 H83" stroke="#5F77AC" stroke-width="3" stroke-linecap="round"/>` },
   // a boulder with a sock on its head
   sockrock: { top: -16, art: `${ground(68)}
     ${mirror('<path d="M8 104 L-10 122 L-4 146 L16 148 L24 122Z" fill="#7C8799"/><path d="M30 162 H62 L64 182 H26Z" fill="#5F6A7D"/>')}
@@ -92,6 +122,15 @@ const MONSTERS = {
     <path d="M26 130 l12 10 -4 12 M112 134 l-10 8 6 12" stroke="#5F6A7D" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M96 170 q10 -14 24 -12 l6 2 -34 12z M22 98 q10 -4 14 6 q-8 8 -20 2z" fill="#6FBF5A"/>
     <path d="M36 46 C34 20 46 -2 66 -4 L124 -14 C144 -14 146 14 126 18 L108 22 L114 44 Q75 58 36 46Z" fill="#E2483D"/><path d="M58 -2 L74 48 M84 -8 L94 46" stroke="#fff" stroke-width="9"/><path d="M122 -14 C144 -14 146 14 126 18 Q116 2 122 -14Z" fill="#FFC531"/><path d="M32 42 Q75 60 116 40 L118 52 Q75 70 34 54Z" fill="#fff"/>
     ${eye(54, 84, 13)}${eye(98, 84, 13)}${face(75, 121, 20, { brows: brow(36, 66, 64, 74, '#414B5C') + brow(116, 66, 88, 74, '#414B5C') })}` },
+  // a stuffed camping backpack
+  backpack: { top: -8, art: `${ground(62)}
+    <rect x="16" y="-6" width="118" height="28" rx="14" fill="#F0944D"/><circle cx="24" cy="8" r="14" fill="#FFC99A"/><circle cx="24" cy="8" r="7" fill="none" stroke="#E07B2A" stroke-width="3"/><path d="M52 -6 V22 M104 -6 V22" stroke="#7A4A24" stroke-width="7"/>
+    ${mirror('<path d="M52 166 V176 M38 179 H56" stroke="#24603F" stroke-width="13" stroke-linecap="round"/><path d="M20 78 C-14 86 -14 128 8 138" stroke="#24603F" stroke-width="13" fill="none" stroke-linecap="round"/><rect x="2" y="112" width="24" height="42" rx="9" fill="#2F8F5C"/>')}
+    <path d="M18 60 C18 26 40 18 75 18 C110 18 132 26 132 60 V148 Q132 170 110 170 H40 Q18 170 18 148Z" fill="#3FAF72"/>
+    <path d="M18 64 C18 26 40 18 75 18 C110 18 132 26 132 64 V88 Q75 104 18 88Z" fill="#5CC98C"/><path d="M18 88 Q75 104 132 88" stroke="#24603F" stroke-width="5" fill="none"/>
+    <rect x="36" y="106" width="78" height="52" rx="12" fill="#2F8F5C"/><path d="M36 142 H114" stroke="#FFC531" stroke-width="4" stroke-dasharray="6 4"/><circle cx="104" cy="150" r="5" fill="#FFC531"/>
+    <circle cx="122" cy="78" r="9" fill="#E2483D"/><path d="M122 72 l2 4 4 1 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -1z" fill="#fff"/>
+    ${eye(53, 58, 14)}${eye(95, 58, 14)}${face(75, 123, 20, { brows: brow(34, 35, 65, 45, '#1B4A30') + brow(114, 35, 84, 45, '#1B4A30'), cheeks: 31 })}` },
   // final boss: a round purple dragon
   bigchuck: { top: -14, art: `${ground(76)}
     ${mirror('<path d="M34 92 C4 34 -38 36 -56 58 C-40 66 -40 82 -44 98 C-28 92 -18 100 -16 116 C-2 106 12 114 22 128Z" fill="#E2483D"/><path d="M30 100 L-56 58 M26 114 L-44 98" stroke="#A8231C" stroke-width="4"/>')}
@@ -150,6 +189,24 @@ export const MONSTER_SCENES = {
     <g fill="none" stroke-linecap="round"><path d="M40 342 q-20 -40 0 -80 t0 -80 M70 342 q18 -34 0 -66" stroke="#2F9E6B" stroke-width="13"/><path d="M960 342 q-20 -40 0 -80 t0 -70 M990 342 q14 -30 0 -60" stroke="#2F9E6B" stroke-width="13"/></g>
     ${bubble(300, 90, 13)}${bubble(320, 50, 8)}${bubble(600, 210, 11)}${bubble(880, 60, 10)}
     ${floor('#E3CB93', '#F4E2B5', 7)}<path d="M460 384 l5 -12 5 12 13 1 -10 8 4 7 h-24 l4 -7 -10 -8z" fill="#FF8A5C"/><path d="M640 392 a16 13 0 0 1 32 0z" fill="#F7A8C4"/>` },
+  treasure: { map: 'linear-gradient(#FFB87A,#2FA8CF)', svg: `${grad('tr', '#FF9E6B', '#FFE3A8')}
+    <circle cx="500" cy="190" r="62" fill="#FFF1B8"/><rect y="236" width="1000" height="104" fill="#2A93B8"/><path d="M410 256 h180 M440 280 h120 M470 304 h60" stroke="#FFE3A8" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+    <g transform="translate(380,238)"><path d="M-54 0 H54 L38 30 H-40Z" fill="#5A3418"/><path d="M0 0 V-112" stroke="#5A3418" stroke-width="7"/><path d="M4 -100 Q58 -76 46 -18 H4Z M-4 -92 Q-46 -66 -38 -18 H-4Z" fill="#2A2440"/><circle cx="22" cy="-54" r="9" fill="#fff"/><path d="M0 -112 l26 8 -26 9z" fill="#E2483D"/></g>
+    ${palm(56, 1.35)}${palm(946, 1.4)}
+    ${floor('#F5D58E', '#E0B566', 7)}<path d="M430 352 l40 30 M470 352 l-40 30" stroke="#E2483D" stroke-width="12" stroke-linecap="round"/><path d="M300 372 h26 M344 374 h26 M388 370 h20" stroke="#B98A3E" stroke-width="6" stroke-linecap="round"/>
+    <g transform="translate(540,344)"><path d="M0 0 V-58" stroke="#8A5A34" stroke-width="7"/><path d="M-13 0 h26 l-5 22 h-16z" fill="#A9BCD2"/><path d="M-12 -58 h24" stroke="#8A5A34" stroke-width="7" stroke-linecap="round"/></g>${many(6, i => `<circle cx="${570 + i * 17}" cy="${366 + (i % 3) * 8}" r="8" fill="#FFD84D" stroke="#C98D00" stroke-width="2"/>`)}` },
+  savanna: { map: 'linear-gradient(#F0603C,#FFD36B)', svg: `${grad('sv', '#D9455A', '#FFCF6B')}
+    <circle cx="500" cy="250" r="96" fill="#FFF0A8"/><circle cx="500" cy="250" r="128" fill="#FFF0A8" opacity=".25"/>
+    <path d="M0 338 V286 Q160 240 330 286 T700 280 T1000 270 V338Z" fill="#A8503A"/>
+    ${[[70, 1.1], [940, 1.2], [590, .6]].map(([x, k]) => `<g transform="translate(${x},340) scale(${k})"><path d="M0 0 C6 -70 -8 -110 -40 -160 M0 -80 Q20 -120 52 -156" stroke="#4A2233" stroke-width="14" fill="none" stroke-linecap="round"/><ellipse cx="-44" cy="-168" rx="76" ry="20" fill="#5A2A3A"/><ellipse cx="50" cy="-172" rx="70" ry="18" fill="#4A2233"/><ellipse cx="4" cy="-190" rx="66" ry="17" fill="#5A2A3A"/></g>`).join('')}
+    <g fill="#4A2233"><path d="M400 338 l3 -52 10 -8 h38 l10 10 v50 h-8 v-30 h-36 l-4 30z"/><path d="M404 290 L390 226 h12 l16 56z"/><path d="M400 220 h-26 q-4 10 8 12 h20z"/></g>
+    <path d="M300 90 q10 -12 20 0 q10 -12 20 0 M620 70 q10 -12 20 0 q10 -12 20 0 M690 110 q8 -10 16 0 q8 -10 16 0" stroke="#4A2233" stroke-width="5" fill="none" stroke-linecap="round"/>
+    ${floor('#C98235', '#E8A84A', 7)}${many(17, i => `<path d="M${i * 62 + 8} 374 l-6 -20 M${i * 62 + 12} 374 v-26 M${i * 62 + 16} 374 l7 -18" stroke="#F0BE62" stroke-width="4" stroke-linecap="round"/>`)}` },
+  kitchen: { map: 'linear-gradient(#FFE3A8,#E2685A)', svg: `${grad('kt', '#FFF0CC', '#FFD79A')}
+    ${many(11, i => many(4, r => `<rect x="${i * 94 + 2}" y="${r * 50 + 152}" width="90" height="46" rx="5" fill="${(i + r) % 2 ? '#fff' : '#FFC7B8'}" opacity=".75"/>`))}
+    <rect y="112" width="1000" height="18" fill="#A9643A"/>${[[40, '#E2483D'], [110, '#34B36B'], [330, '#2563EB'], [560, '#FFC531'], [900, '#8B5CF6']].map(([x, c]) => `<rect x="${x}" y="52" width="50" height="60" rx="9" fill="${c}"/><rect x="${x + 4}" y="42" width="42" height="14" rx="5" fill="#fff"/><rect x="${x + 8}" y="70" width="34" height="22" rx="4" fill="#fff" opacity=".8"/>`).join('')}
+    <g transform="translate(470,338)"><rect x="-104" y="-150" width="208" height="150" rx="10" fill="#E8EEF7"/><rect x="-80" y="-104" width="160" height="78" rx="9" fill="#3A2B3E"/><path d="M-60 -34 q14 -46 30 -14 q14 -40 32 -4 q18 -36 30 2 q10 -24 24 16z" fill="#FF8A1F"/><path d="M-80 -118 H80" stroke="#A9BCD2" stroke-width="8" stroke-linecap="round"/><path d="M-60 -154 h120 v-46 q0 -8 -8 -8 h-104 q-8 0 -8 8z" fill="#8796B0"/><path d="M-60 -184 h-26 M60 -184 h26" stroke="#5C6B85" stroke-width="9" stroke-linecap="round"/><path d="M-26 -222 q-14 -16 0 -32 t0 -30 M22 -222 q-14 -16 0 -32 t0 -30" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" opacity=".85"/></g>
+    ${floor('#D9574A', '#A83A32', 7)}${many(10, i => `<path d="M${i * 100} 342 h50 v29 h-50z M${i * 100 + 50} 371 h50 v29 h-50z" fill="#FFF0E0"/>`)}` },
   mill: { map: 'linear-gradient(#FFC27A,#7FB069)', svg: `${grad('ml', '#FFB870', '#FFE9C2')}
     <circle cx="500" cy="110" r="50" fill="#FFF3C4"/><path d="M0 338 L90 190 L190 300 L300 170 L430 310 L560 200 L700 310 L840 170 L1000 320 V338Z" fill="#8FB573"/>
     ${[30, 110, 580, 900, 975].map((x, i) => `<path d="M${x} 340 V${200 - (i % 2) * 24}" stroke="#7A4F2E" stroke-width="16"/><path d="M${x - 52} 290 L${x} ${150 - (i % 2) * 24} L${x + 52} 290Z" fill="#4E8A54"/><path d="M${x - 40} 232 L${x} ${108 - (i % 2) * 24} L${x + 40} 232Z" fill="#5FA065"/>`).join('')}
@@ -163,11 +220,23 @@ export const MONSTER_SCENES = {
     ${flower(70, 342, 1.1, '#C9B6FF')}${flower(390, 344, .9, '#FFB3D1')}${flower(560, 344, 1, '#C9B6FF')}${flower(940, 342, 1.2, '#FFB3D1')}
     ${[[320, 110], [620, 210], [90, 180], [900, 90]].map(([x, y]) => `<path d="M${x} ${y} q-16 -20 -22 -2 q4 12 22 2 q16 -20 22 -2 q-4 12 -22 2z" fill="#E6DBFF"/>`).join('')}
     ${floor('#3F6E86', '#6FA5B8', 7)}${many(16, i => `<path d="M${i * 66 + 20} 374 l6 -16 6 16" stroke="#6FA5B8" stroke-width="5" fill="none" stroke-linecap="round"/>`)}` },
+  storm: { map: 'linear-gradient(#2E3560,#8A94C4)', svg: `${grad('st', '#262B52', '#8792C6')}
+    <path d="M0 338 L110 170 L200 280 L330 120 L450 300 L540 190 L660 320 L820 130 L1000 330 V338Z" fill="#4A527F"/><path d="M330 120 L374 186 L340 176 L312 200 L290 176Z M820 130 L868 190 L826 180 L790 200 L782 174Z" fill="#DCE3F7"/>
+    ${cloud(140, 80, 1.7, '#5A6390')}${cloud(480, 64, 1.9, '#6B75A6')}${cloud(880, 76, 1.8, '#5A6390')}${cloud(320, 46, 1.2, '#7A84B4')}
+    <path d="M470 92 L436 170 H466 L430 262 L510 150 H476 L508 92Z M70 108 L48 164 H70 L48 226 L104 148 H80 L100 108Z M944 104 L924 158 H944 L926 214 L974 142 H952 L970 104Z" fill="#FFE04A"/>
+    ${many(26, i => `<path d="M${(i * 97) % 1000} ${130 + (i * 53) % 180} l-9 26" stroke="#BFD0F5" stroke-width="4" stroke-linecap="round" opacity=".6"/>`)}
+    ${floor('#3B4268', '#6E78A8', 8)}<path d="M400 344 l22 22 -14 12 26 20 M560 344 l-18 20 20 10 -10 24" stroke="#262B4A" stroke-width="6" fill="none"/><ellipse cx="480" cy="380" rx="40" ry="7" fill="#6E8CC8"/>` },
   canyon: { map: 'linear-gradient(#58B7E6,#E58A4E)', svg: `${grad('cy', '#5CB9E8', '#FBE0B8')}${cloud(340, 70, .8)}${cloud(640, 50, .6)}
     <path d="M-10 338 V120 H120 L140 180 H200 L230 338Z" fill="#D9743F"/><path d="M-10 170 H128 M-10 230 H206 M-10 290 H218" stroke="#B9562A" stroke-width="12"/><path d="M1010 338 V90 H890 L870 170 H800 L770 338Z" fill="#D9743F"/><path d="M1010 150 H876 M1010 220 H794 M1010 286 H782" stroke="#B9562A" stroke-width="12"/>
     <path d="M390 338 L410 190 Q490 130 570 190 L600 338 H540 L526 230 Q490 200 456 230 L446 338Z" fill="#E58A4E"/><path d="M402 250 H452 M530 250 H584" stroke="#C4652F" stroke-width="9"/>
     <path d="M200 110 Q480 190 800 100" stroke="#7A5230" stroke-width="4" fill="none"/>${[[300, 128, '#2563EB'], [390, 142, '#FFC531'], [490, 146, '#34B36B'], [590, 138, '#F472B6']].map(([x, y, c]) => `<path d="M${x} ${y} h20 v30 l16 8 q4 14 -12 12 l-24 -10z" fill="${c}"/><rect x="${x}" y="${y}" width="20" height="8" fill="#fff"/>`).join('')}
     ${floor('#E8A766', '#C97F43')}<path d="M380 384 l12 -20 26 -4 16 24z M640 392 l10 -16 22 0 12 16z" fill="#B9764A"/>` },
+  camp: { map: 'linear-gradient(#17305A,#3E8E6A)', svg: `${grad('cm', '#12244A', '#3B7F86')}${dots(60, '#fff', 2.5, 210)}
+    <path d="M150 60 a34 34 0 1 0 34 44 a28 28 0 0 1 -34 -44z" fill="#FFF4C2"/>
+    ${[20, 100, 330, 590, 660, 900, 980].map((x, i) => `<g transform="translate(${x},342) scale(${1 + (i % 3) * .25})"><rect x="-7" y="-30" width="14" height="32" fill="#3A2A20"/><path d="M-48 -26 L0 -110 L48 -26Z M-38 -74 L0 -150 L38 -74Z" fill="${i % 2 ? '#1F5B4C' : '#27705A'}"/></g>`).join('')}
+    <g transform="translate(450,340)"><path d="M-92 0 L0 -140 L92 0Z" fill="#F0944D"/><path d="M0 -140 L92 0 H46Z" fill="#C96A2A"/><path d="M-32 0 L0 -96 L32 0Z" fill="#FFE9A8"/><path d="M0 -96 L32 0 H8Z" fill="#7A3E18"/><path d="M0 -140 V-158" stroke="#7A4A24" stroke-width="6"/><path d="M0 -158 l26 8 -26 9z" fill="#E2483D"/></g>
+    ${floor('#2F6B4A', '#4E9668', 7)}<ellipse cx="582" cy="366" rx="70" ry="14" fill="#FFB347" opacity=".35"/><path d="M552 372 L612 356 M552 356 L612 372" stroke="#7A4A24" stroke-width="12" stroke-linecap="round"/><path d="M582 360 C546 344 562 312 580 288 C584 308 610 316 602 340 C600 354 592 360 582 360Z" fill="#FF7A1A"/><path d="M582 360 C566 350 572 332 584 318 C596 338 598 352 582 360Z" fill="#FFE27A"/>
+    <g fill="#FFF07A"><circle cx="300" cy="200" r="5"/><circle cx="360" cy="150" r="4"/><circle cx="640" cy="180" r="5"/><circle cx="880" cy="160" r="5"/></g>` },
   lair: { map: 'linear-gradient(#2B1436,#D9602F)', svg: `${grad('lr', '#1D0E2B', '#8E3A3A')}
     <ellipse cx="500" cy="330" rx="430" ry="190" fill="#FF9F43" opacity=".28"/><path d="M0 0 H1000 V60 L950 150 L905 56 L850 190 L800 50 L730 110 L670 40 L600 130 L545 36 L480 96 L420 34 L350 150 L290 44 L220 120 L160 48 L90 200 L40 70 L0 120Z" fill="#150A20"/>
     ${[70, 930].map(x => `<path d="M${x} 338 V214" stroke="#5C3A24" stroke-width="14"/><path d="M${x} 214 q-28 -26 -4 -72 q8 22 18 24 q14 24 -14 48z" fill="#FF7A1A"/><path d="M${x} 212 q-13 -14 0 -38 q14 20 0 38z" fill="#FFE27A"/>`).join('')}
@@ -220,25 +289,30 @@ export const MONSTER_TRICKS = {
 };
 
 // ---------- prizes for the hero (140 x 160 box) ----------
-export const MONSTER_SUITS = { fuzzy: '#E85BAA', dragon: '#7C5AC9' };
+export const MONSTER_SUITS = { fuzzy: '#E85BAA', dragon: '#7C5AC9', spots: '#FFCB5C' };
 export const MONSTER_EMBLEMS = {
+  spots: '<g fill="#C98235"><circle cx="35" cy="76" r="6"/><circle cx="52" cy="70" r="4.5"/><circle cx="64" cy="80" r="6"/><circle cx="47" cy="88" r="5"/><circle cx="32" cy="92" r="3.5"/><circle cx="66" cy="94" r="3"/><circle cx="36" cy="112" r="4.5"/><circle cx="60" cy="112" r="5"/></g>',
   fuzzy: '<path d="M24 74 l6 7 6 -7 6 7 7 -7 6 7 6 -7 6 7 6 -7 M24 88 l6 7 6 -7 6 7 7 -7 6 7 6 -7 6 7 6 -7" stroke="#F9A8D4" stroke-width="5" fill="none" stroke-linejoin="round"/><path d="M26 118 l6 9 6 -8 6 9 6 -9 6 9 6 -9 6 8 5 -9z" fill="#E85BAA"/>',
   dragon: '<path d="M35 97 V74 Q49 62 63 74 V97Z" fill="#FFE2A8"/><path d="M36 80 H62 M36 89 H62" stroke="#E9BE6B" stroke-width="3"/><path d="M25 62 L13 54 L22 72 L10 74 L24 86Z M73 62 L82 55 L77 70Z" fill="#E2483D"/>',
 };
 export const MONSTER_BLASTERS = {
+  lantern: { body: '#2F8F5C', edge: '#1B4A30', glow: '#FFE27A', tip: '#FFE27A', beam: '#FFC531', deco: '<path d="M116 60 Q127 44 138 60" stroke="#1B4A30" stroke-width="3.5" fill="none"/><circle cx="127" cy="77" r="19" fill="#FFE27A" opacity=".45"/><rect x="115" y="62" width="24" height="31" rx="6" fill="#FFF4C2" stroke="#1B4A30" stroke-width="3"/><path d="M127 68 C135 78 133 88 127 88 C121 88 119 78 127 68Z" fill="#FF8A1F"/><path d="M112 61 H142 M112 94 H142" stroke="#1B4A30" stroke-width="5" stroke-linecap="round"/>' },
   chomp: { body: '#F0944D', edge: '#B7551A', glow: '#FFD9B5', tip: '#fff', beam: '#FF8A3D', deco: '<circle cx="106" cy="70" r="4.5" fill="#fff"/><circle cx="107" cy="70" r="2.2" fill="#1D2433"/><path d="M110 66 L136 60 Q140 74 122 78 Q140 82 136 96 L110 90Z" fill="#F0944D" stroke="#B7551A" stroke-width="2"/><path d="M116 65 l3 9 5 -11z M127 62 l2 9 6 -10z M116 91 l3 -9 5 11z M127 94 l2 -9 6 10z" fill="#fff"/>' },
 };
 export const MONSTER_HATS = {
+  burger: '<path d="M16 31 q5 -6 11 0 t11 0 t11 0 t11 0 t11 0 t11 0 v5 H16Z" fill="#5CC25A"/><rect x="17" y="22" width="64" height="9" rx="4.5" fill="#7A3F1F"/><path d="M18 21 H80 L70 29 L60 22 L50 30 L38 22 L28 28Z" fill="#FFC531"/><path d="M17 21 C15 -20 83 -20 81 21Z" fill="#F0AE5A"/><g fill="#FFF1D0"><ellipse cx="34" cy="2" rx="3" ry="2"/><ellipse cx="49" cy="-4" rx="3" ry="2"/><ellipse cx="64" cy="2" rx="3" ry="2"/><ellipse cx="42" cy="10" rx="3" ry="2"/><ellipse cx="58" cy="10" rx="3" ry="2"/></g>',
   horns: '<path d="M27 14 C10 10 8 -4 14 -13 C20 -4 28 0 38 4Z M71 14 C88 10 90 -4 84 -13 C78 -4 70 0 60 4Z" fill="#FFD23F"/><path d="M18 34 C14 -6 84 -6 80 34 L74 27 L68 34 L61 27 L55 34 L49 27 L43 34 L37 27 L30 34 L24 27Z" fill="#E85BAA"/><circle cx="40" cy="13" r="7" fill="#fff"/><circle cx="58" cy="13" r="7" fill="#fff"/><circle cx="41" cy="14" r="3.4" fill="#1D2433"/><circle cx="57" cy="14" r="3.4" fill="#1D2433"/>',
   flower: `<path d="M21 28 Q49 6 77 28" stroke="#3E9E63" stroke-width="7" fill="none" stroke-linecap="round"/>${[[24, 23, '#FF8AD0'], [36, 13, '#FFC531'], [49, 9, '#8B5CF6'], [62, 13, '#FF7A5C'], [74, 23, '#5CB5E5']].map(([x, y, c]) => `${many(5, i => `<circle cx="${x}" cy="${y - 5.5}" r="4.6" fill="${c}" transform="rotate(${i * 72} ${x} ${y})"/>`)}<circle cx="${x}" cy="${y}" r="3.2" fill="#FFF3C4"/>`).join('')}`,
   sock: '<path d="M21 26 C21 2 34 -8 50 -8 L82 -13 C96 -13 98 4 84 8 L72 11 L77 26Z" fill="#2563EB"/><path d="M42 -7 L49 24 M60 -9 L66 24" stroke="#fff" stroke-width="7"/><path d="M82 -13 C96 -13 98 4 84 8 Q76 -2 82 -13Z" fill="#FFC531"/><rect x="18" y="21" width="62" height="10" rx="5" fill="#fff" stroke="#C9D3DE" stroke-width="1.5"/>',
 };
 export const MONSTER_CAPES = {
+  storm: '<path d="M30 62 C6 90 0 124 4 150 L18 140 L26 152 L36 138 L46 146 L58 66Z" fill="#3B4570"/><path d="M28 78 L12 108 H24 L12 134 L38 102 H26 L38 78Z" fill="#FFE04A"/><g fill="#AEB9E0"><circle cx="28" cy="64" r="8"/><circle cx="40" cy="60" r="9"/><circle cx="54" cy="63" r="8"/></g>',
   fur: '<path d="M30 62 C8 84 0 120 4 146 L13 138 L17 151 L26 140 L32 150 L39 138 L47 145 L58 66Z" fill="#3BAF83"/><path d="M22 92 l6 8 6 -8 M14 114 l6 8 6 -8 M30 112 l6 8 6 -8" stroke="#8FE0BF" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M26 66 Q44 54 62 64" stroke="#F6E7D0" stroke-width="10" fill="none" stroke-linecap="round"/>',
   moth: '<path d="M44 80 C30 38 -10 36 -12 62 C-10 86 18 92 44 92Z M42 92 C16 92 -4 108 4 126 C20 136 38 118 46 104Z M58 80 C68 44 92 40 96 58 C96 78 78 88 60 90Z" fill="#8E9BF2"/><circle cx="8" cy="64" r="10" fill="#FFE27A"/><circle cx="8" cy="64" r="4.5" fill="#3A3F8F"/><circle cx="18" cy="114" r="6" fill="#FFB3D1"/><circle cx="84" cy="62" r="6" fill="#FFE27A"/>',
 };
 const shadow = '<ellipse cx="20" cy="37" rx="18" ry="3.5" fill="#000" opacity=".12"/>';
 export const MONSTER_PETS = {
+  crab: `<g transform="translate(100,114)">${shadow}<path d="M6 28 L-4 36 M12 32 L6 38 M34 28 L44 36 M28 32 L34 38" stroke="#C93A32" stroke-width="4" stroke-linecap="round"/><path d="M4 20 L-5 8 M36 20 L45 8" stroke="#C93A32" stroke-width="5" stroke-linecap="round"/><path d="M-5 10 a8 8 0 1 1 5 -10 l-6 3z M45 10 a8 8 0 1 0 -5 -10 l6 3z" fill="#F0604F"/><ellipse cx="20" cy="24" rx="19" ry="12" fill="#F0604F"/><path d="M13 14 V6 M27 14 V6" stroke="#C93A32" stroke-width="3.5"/><circle cx="13" cy="4" r="5" fill="#fff"/><circle cx="27" cy="4" r="5" fill="#fff"/><circle cx="12" cy="5" r="2.5" fill="#1D2433"/><circle cx="26" cy="5" r="2.5" fill="#1D2433"/><path d="M14 25 q6 5 12 0" stroke="#7A1F1A" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`,
   duck: `<g transform="translate(100,114)">${shadow}<path d="M2 24 C6 18 12 24 18 20 L38 14 C44 22 38 36 22 36 C8 36 0 32 2 24Z" fill="#FFD84D"/><circle cx="12" cy="9" r="11" fill="#FFD84D"/><path d="M3 8 L-8 11 L3 15Z" fill="#FF8A1F"/><circle cx="9" cy="6" r="2.4" fill="#1D2433"/><path d="M18 26 q7 6 14 -1" stroke="#E0A800" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
   octopus: `<g transform="translate(100,114)">${shadow}<path d="M8 22 Q0 34 -4 32 M14 26 Q10 38 5 37 M20 27 V38 M26 26 Q30 38 35 37 M32 22 Q40 34 44 32" stroke="#9B6BDB" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M2 14 C2 -8 38 -8 38 14 C38 30 2 30 2 14Z" fill="#B48AF0"/><circle cx="13" cy="12" r="4.6" fill="#fff"/><circle cx="26" cy="12" r="4.6" fill="#fff"/><circle cx="12" cy="13" r="2.4" fill="#1D2433"/><circle cx="25" cy="13" r="2.4" fill="#1D2433"/><path d="M15 20 q4.500 4 9 0" stroke="#1D2433" stroke-width="2" fill="none" stroke-linecap="round"/></g>`,
 };
