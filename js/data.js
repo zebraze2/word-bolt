@@ -1,5 +1,9 @@
 // Word Bolt — game data. Pure module (no DOM) so tools/make-audio.py can import CLIPS.
 
+import { TOWER, TOWER_CLIPS, TOWER_WORDS, BOOK_OO, wordsUpTo } from './levels.js';
+import { units } from './near.js';
+export { units };
+
 // ---------- words, by short vowel ----------
 // first: words in a set share an ending, so the choices differ only at the start.
 // last:  words in a set share a start, so the choices differ only at the end.
@@ -59,8 +63,6 @@ export const PAIRS = {
 export const PAIR_PICS = [['ship', 'chip', 'chin'], ['duck', 'sock', 'lock', 'rock'], ['fish', 'bath', 'moth']];
 export const pairOf = w => Object.keys(PAIRS).find(k => PAIRS[k][w]);
 const pairWords = [...new Set(Object.values(PAIRS).flatMap(g => Object.entries(g).flat(2)))];
-// a word split into its sounds: ship -> sh, i, p
-export const units = w => w.match(/sh|ch|th|ck|ss|[a-z]/g);
 // only used when vowels are mixed (job/jab, him/hem)
 const MIX_EXTRA = ['jab', 'hem'];
 export const poolOf = v => [...new Set([...WORDS[v].first.flat(), ...WORDS[v].last.flat()])];
@@ -208,6 +210,8 @@ export const ZONES = [
       { id: 's5', name: 'Big-Chuck', mode: 'pairboss', pairs: ['sh', 'ch', 'th', 'ck'], pics: PAIR_PICS, boss: true, hp: 34, intents: ['z1', 'vines', 'z2'], phase2: ['z2', 'cloud', 'z2'], scene: 'lair', gear: 'dragon', look: { monster: 'bigchuck', size: 1.24 } },
     ],
   },
+  // the forest and the oo floors: js/levels.js
+  ...TOWER,
 ];
 // Only the first two on each floor sound words out for him. After that he just hears the word (and still gets it sounded out after a miss).
 const SOUND_OUT = 2;
@@ -221,6 +225,8 @@ export const HAZARDS = {
   bugs: { card: 'net', does: 'sting' },
   cloud: { card: 'sun', does: 'hide' },
   vines: { card: 'chop', does: 'sting' },
+  leaves: { card: 'fan', does: 'hide' },
+  nuts: { card: 'lid', does: 'sting' },
 };
 
 // ---------- cards ----------
@@ -255,6 +261,21 @@ export const CARDS = {
   shut: { cost: 1, kind: 'def', dodge: true, stun: true },
   lock: { cost: 2, kind: 'trick', dmg: 7, stun: true },
   rush: { cost: 3, kind: 'atk', dmg: 13 },
+  fan: { cost: 1, kind: 'trick', dmg: 3, clears: 'leaves' },
+  lid: { cost: 1, kind: 'trick', dodge: true, clears: 'nuts' },
+  jump: { cost: 1, kind: 'def', dmg: 3, dodge: true },
+  help: { cost: 1, kind: 'def', heal: 4 },
+  frog: { cost: 1, kind: 'atk', dmg: 5 },
+  drum: { cost: 2, kind: 'trick', dmg: 8, stun: true },
+  flag: { cost: 1, kind: 'def', dodge: true, heal: 2 },
+  sled: { cost: 2, kind: 'atk', dmg: 10 },
+  truck: { cost: 3, kind: 'atk', dmg: 16 },
+  brush: { cost: 1, kind: 'atk', dmg: 6 },
+  snack: { cost: 1, kind: 'def', heal: 3, dodge: true },
+  boot: { cost: 1, kind: 'atk', dmg: 6 },
+  spoon: { cost: 2, kind: 'trick', dmg: 9, stun: true },
+  hook: { cost: 1, kind: 'trick', dmg: 4, stun: true },
+  book: { cost: 2, kind: 'def', dmg: 8, heal: 2 },
 };
 export const START_DECK = ['bop', 'bop', 'bop', 'hop', 'hop', 'pop'];
 
@@ -264,8 +285,9 @@ export const HAND_SIZE = 3;
 // stars from words read right: 3 at 90%+, 2 at 75%+. A score only, never a gate.
 export const starsFor = (ok, n) => !n ? 1 : ok / n >= .9 ? 3 : ok / n >= .75 ? 2 : 1;
 
-const words = [...new Set([...vowelPool('oiaeu'), ...pairWords, ...Object.keys(CARDS)])];
+const words = [...new Set([...vowelPool('oiaeu'), ...pairWords, ...Object.keys(CARDS), ...TOWER_WORDS])];
 export const CLIPS = {
+  ...TOWER_CLIPS,
   ...Object.fromEntries(words.map(w => ['w_' + w, w])),
   p_find: 'Listen, and tap the word you hear.',
   p_sound: "Let's sound it out.",
@@ -417,9 +439,13 @@ export const CLIPS = {
 // Every sound is a Sound City Reading recording in audio/phonics (tools/import-scr.py). c, k and ck share one; ss is s.
 const SAME_SOUND = { k: 'c', ck: 'c', ss: 's' };
 const VOICED_TH = ['this', 'that', 'then', 'them'];   // th as in this, not as in bath
-export const unitClip = (u, word) => 'ph_' + (u === 'th' && VOICED_TH.includes(word) ? 'th-voiced' : SAME_SOUND[u] || u);
+export const unitClip = (u, word) => 'ph_' + (u === 'th' && VOICED_TH.includes(word) ? 'th-voiced' : u === 'oo' && BOOK_OO.includes(word) ? 'oo-book' : SAME_SOUND[u] || u);
 export const wordSounds = w => units(w).map(u => unitClip(u, w));
 export const SOUND_CLIPS = [...new Set(words.flatMap(wordSounds))];
 // word clips a robot can ask for (its own sounds, plus earlier ones for review), so each battle loads only what it needs
-export const clipsFor = r => (r.pairs ? [...new Set([...pairWords, ...vowelPool('u')])]
+// (js/levels.js floors: every word met so far on the new floors, plus the short words the wrong choices come from)
+const oldWords = [...new Set([...vowelPool('oiaeu'), ...pairWords])];
+const pools = {};
+export const poolFor = r => pools[r.zone.id] ||= [...new Set([...oldWords, ...wordsUpTo(r.zone.id)])];
+export const clipsFor = r => (r.words ? [...new Set([...r.words, ...(r.pics || []).flat(), ...(r.teach ? [r.teach[1]] : [])])] : r.pairs ? [...new Set([...pairWords, ...vowelPool('u')])]
   : vowelPool(r.vowels || { o: 'o', i: 'oi', a: 'oia', e: 'oiae', u: 'oiaeu' }[r.zone.id])).map(w => 'w_' + w);

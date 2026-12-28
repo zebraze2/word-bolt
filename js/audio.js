@@ -12,12 +12,15 @@ const wake = () => { if (ctx && ctx.state !== 'running' && !document.hidden) ctx
 document.addEventListener('visibilitychange', wake);
 document.addEventListener('pointerdown', wake, true);
 
+// decoded sound takes a lot of memory on an iPad, so each fight lets go of the words the last one used
+export function dropAudio(keep) {
+  for (const id of Object.keys(buffers)) if (/^(w_|p_(intro|gear|buy)_)/.test(id) && !keep.includes(id)) delete buffers[id];
+}
 export async function initAudio(ids) {
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-  await ctx.resume();
-  master = master || ctx.createGain();
-  master.gain.value = 1;
-  master.connect(ctx.destination);
+  // Waking the sound can hang (another app has the speaker, or the page is hidden). Loading doesn't need it, so never wait long.
+  if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), wait(400)]);
+  if (!master) { master = ctx.createGain(); master.connect(ctx.destination); }
   // a few at a time: asking for hundreds at once can make the browser drop some
   const todo = ids.filter(id => !buffers[id]);
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {

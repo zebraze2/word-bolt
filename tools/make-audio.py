@@ -25,6 +25,7 @@ ap.add_argument('--force', action='store_true')
 ap.add_argument('--voice', default='af_heart')
 ap.add_argument('--only', default='')
 ap.add_argument('--verify', action='store_true', help='for single words, try small variations until Whisper hears the right word')
+ap.add_argument('--shard', default='', help='i/n: record only every n-th clip, so several can run at once; then run once more without it')
 args = ap.parse_args()
 
 # ---- the clip catalog comes from the game's own data file ----
@@ -36,7 +37,7 @@ kokoro = Kokoro(os.path.join(MODELS, 'kokoro-v1.0.onnx'), os.path.join(MODELS, '
 tok = Tokenizer()
 IPA_FIX = {'ɝ': 'ɜɹ'}
 # said-alone pronunciations, stressed the way a teacher says a dictation word
-PRON = {'does': 'dˈʌz.', 'brick': 'bɹˈɪk.', 'chick': 'tʃˈɪk.', 'dish': 'dˈɪʃ.', 'peach': 'pˈitʃ.', 'to': 'tˈuː.', 'snowman': 'snˈoʊmˌæn.', 'cup': 'kˈʌːp.', 'pick': 'pˈɪːk.', 'pot': 'pˈɑːt.', 'five': 'fˈaɪv.', 'the': 'ðˈʌ.', 'of': 'ˈʌv.', 'puff': 'pˈʌf.', 'hog': 'hˈɑːɡ.', 'pop': 'pˈɑːp.', 'mop': 'mˈɑːp.', 'bop': 'bˈɑːp.', 'hop': 'hˈɑːp.', 'top': 'tˈɑːp.', 'dot': 'dˈɑːt.', 'hot': 'hˈɑːt.', 'lot': 'lˈɑːt.', 'dog': 'dˈɑːɡ.', 'log': 'lˈɑːɡ.', 'jog': 'dʒˈɑːɡ.', 'got': 'ɡˈɑːt.', 'fog': 'fˈɑːɡ.', 'cog': 'kˈɑːɡ.', 'mom': 'mˈɑːm.', 'mob': 'mˈɑːb.', 'job': 'dʒˈɑːb.', 'jot': 'dʒˈɑːt.', 'rob': 'ɹˈɑːb.', 'rod': 'ɹˈɑːd.', 'rot': 'ɹˈɑːt.', 'lob': 'lˈɑːb.', 'cop': 'kˈɑːp.', 'cot': 'kˈɑːt.', 'cod': 'kˈɑːd.', 'bot': 'bˈɑːt.', 'bog': 'bˈɑːɡ.', 'not': 'nˈɑːt.', 'lop': 'lˈɑːp.', 'doc': 'dˈɑːk.'}
+PRON = {'hook': 'hˈʊk', 'does': 'dˈʌz.', 'brick': 'bɹˈɪk.', 'chick': 'tʃˈɪk.', 'dish': 'dˈɪʃ.', 'peach': 'pˈitʃ.', 'to': 'tˈuː.', 'snowman': 'snˈoʊmˌæn.', 'cup': 'kˈʌːp.', 'pick': 'pˈɪːk.', 'pot': 'pˈɑːt.', 'five': 'fˈaɪv.', 'the': 'ðˈʌ.', 'of': 'ˈʌv.', 'puff': 'pˈʌf.', 'hog': 'hˈɑːɡ.', 'pop': 'pˈɑːp.', 'mop': 'mˈɑːp.', 'bop': 'bˈɑːp.', 'hop': 'hˈɑːp.', 'top': 'tˈɑːp.', 'dot': 'dˈɑːt.', 'hot': 'hˈɑːt.', 'lot': 'lˈɑːt.', 'dog': 'dˈɑːɡ.', 'log': 'lˈɑːɡ.', 'jog': 'dʒˈɑːɡ.', 'got': 'ɡˈɑːt.', 'fog': 'fˈɑːɡ.', 'cog': 'kˈɑːɡ.', 'mom': 'mˈɑːm.', 'mob': 'mˈɑːb.', 'job': 'dʒˈɑːb.', 'jot': 'dʒˈɑːt.', 'rob': 'ɹˈɑːb.', 'rod': 'ɹˈɑːd.', 'rot': 'ɹˈɑːt.', 'lob': 'lˈɑːb.', 'cop': 'kˈɑːp.', 'cot': 'kˈɑːt.', 'cod': 'kˈɑːd.', 'bot': 'bˈɑːt.', 'bog': 'bˈɑːɡ.', 'not': 'nˈɑːt.', 'lop': 'lˈɑːp.', 'doc': 'dˈɑːk.'}
 
 # three-letter short-vowel words follow one rule, so they don't each need an entry above
 _C = {'c': 'k', 'g': 'ɡ', 'j': 'dʒ', 'r': 'ɹ'}
@@ -50,7 +51,7 @@ for c in clips.values():
         a, v, b = m.groups()
         PRON[w] = f"{'ð' if w in _VOICED_TH else _C.get(a, a)}ˈ{_V[v]}{_C.get(b, b)}."
 # spellings Whisper may use for the same sound
-SAME = {'red': ['read'], 'led': ['lead'], 'bin': ['been'], 'ten': ['10'], 'fin': ['finn'], 'him': ['hymn'], 'rap': ['wrap'], 'jim': ['gym'], 'ram': ['ramm'], 'mat': ['matt'], 'pat': ['patt'], 'jet': ['jett'], 'tim': ['tim'], 'cat': ['kat'], 'lit': ['litt'], 'net': ['nett'], 'did': ['didd'], 'tan': ['tann'], 'dot': [''], 'bun': ['bunn'], 'sun': ['son'], 'but': ['butt'], 'pup': ['pupp'], 'rock': ['roc'], 'lock': ['loch'], 'tack': ['tac'], 'sick': ['sic'], 'chat': ['chatt'], 'math': ['mathe'], 'pack': ['pac'], 'hum': ['humm'], 'pick': ['pic']}
+SAME = {'red': ['read'], 'led': ['lead'], 'bin': ['been'], 'ten': ['10'], 'fin': ['finn'], 'him': ['hymn'], 'rap': ['wrap'], 'jim': ['gym'], 'ram': ['ramm'], 'mat': ['matt'], 'pat': ['patt'], 'jet': ['jett'], 'tim': ['tim'], 'cat': ['kat'], 'lit': ['litt'], 'net': ['nett'], 'did': ['didd'], 'tan': ['tann'], 'dot': [''], 'bun': ['bunn'], 'sun': ['son'], 'but': ['butt'], 'pup': ['pupp'], 'rock': ['roc'], 'lock': ['loch'], 'tack': ['tac'], 'sick': ['sic'], 'chat': ['chatt'], 'math': ['mathe'], 'pack': ['pac'], 'hum': ['humm'], 'pick': ['pic'], 'root': ['route'], 'plum': ['plumb'], 'mist': ['missed'], 'past': ['passed'], 'band': ['banned'], 'sent': ['cent', 'scent'], 'loot': ['lute'], 'mood': ['mooed'], 'click': ['clique'], 'must': ['mussed'], 'trust': ['trussed'], 'shoot': ['chute'], 'rest': ['wrest'], 'stack': ['stac'], 'tool': ['tulle'], 'camp': ['kamp'], 'flip': ['phlip'], 'clamp': ['klamp']}
 
 def speed_for(cid):
     if cid.startswith('w_'): return 1.0    # slowing single words down distorts them (checked with Whisper)
@@ -115,7 +116,7 @@ def best_take(word, first, sr):
     for say, sp in [(word, 1.0), (word + '!', 1.0), (word + '.', 1.08), (word + '.', 0.95), (word.capitalize() + '.', 1.0),
                     (word + ',', 1.0), (word + '...', 1.0), (word + '.', 1.15)]:
         s, _ = kokoro.create(say, voice=args.voice, speed=sp, lang='en-us')
-        if heard(s, sr) == word:
+        if heard(s, sr) in ok:
             print(f'    {word}: using "{say}" @ {sp}', flush=True); return s
     print(f'    {word}: no variation passed, keeping the default', flush=True)
     return first
@@ -128,11 +129,21 @@ same_voice = man.get('voices', {}).get('en') == voice_id
 only = set(filter(None, args.only.split(',')))
 os.makedirs(AUDIO, exist_ok=True)
 
+# what earlier shards recorded
+import glob
+SHARDS = os.path.join(AUDIO, 'scr-raw', 'shard-%s.json')
+shard_texts = {}
+for f in glob.glob(SHARDS % '*'): shard_texts.update(json.load(open(f)))
+recorded = {}
+
 done = skipped = 0
-for cid in sorted(clips):
+shard, shards = map(int, args.shard.split('/')) if args.shard else (0, 1)
+for k, cid in enumerate(sorted(clips)):
+    if k % shards != shard: continue
     if only and not any(cid == o or (o.endswith('*') and cid.startswith(o[:-1])) for o in only): continue
     text = clips[cid]['text']
     m4a = os.path.join(AUDIO, cid + '.m4a')
+    if os.path.exists(m4a) and shard_texts.get(cid) == text and not args.force: texts[cid] = text
     if not args.force and not only and same_voice and texts.get(cid) == text and os.path.exists(m4a):
         skipped += 1; continue
     s, sr = synth(cid, text)
@@ -142,9 +153,11 @@ for cid in sorted(clips):
         sf.write(tmp.name, tidy(s, sr), sr, subtype='PCM_16')
         subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '64000', tmp.name, m4a], check=True)
         os.unlink(tmp.name)
-    texts[cid] = text; done += 1
+    texts[cid] = recorded[cid] = text; done += 1
     if done % 25 == 0: print(f'  {done} recorded…', flush=True)
 
+if args.shard:
+    json.dump(recorded, open(SHARDS % shard, 'w')); print(f'shard {args.shard}: recorded {done}'); sys.exit()
 files = sorted(c for c in clips if os.path.exists(os.path.join(AUDIO, c + '.m4a')))
 json.dump({'voices': {'en': voice_id}, 'files': files, 'texts': {k: texts[k] for k in files if k in texts}},
           open(man_path, 'w'), indent=2, sort_keys=True, ensure_ascii=False)

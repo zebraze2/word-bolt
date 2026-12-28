@@ -3,7 +3,7 @@ into trimmed, level-matched clips in audio/phonics/<letter>.m4a.
 
 Source: soundcityreading.net (Kathryn J. Davis), "Individual Alphabet Sounds".
 Free for parents and teachers to use with their own kids; not for profit-making distribution.
-sh, ch and the two th sounds are from "Individual Sound Pictures - Part 2".
+sh, ch, the two th sounds and the two oo sounds are from "Individual Sound Pictures - Part 2".
 Short o and short u are the "-sh" files (the plain o/u files used by ABC Blast are not short vowels).
 
   cd word-bolt
@@ -15,7 +15,8 @@ import numpy as np, soundfile as sf
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, 'audio', 'scr-raw')
 OUT = os.path.join(ROOT, 'audio', 'phonics')
-NAME = {'o-sh': 'o', 'u-sh': 'u', 'th-soft': 'th', 'th-hard': 'th-voiced'}   # th as in bath, and th as in this
+NAME = {'o-sh': 'o', 'u-sh': 'u', 'th-soft': 'th', 'th-hard': 'th-voiced',
+        'oo-moon': 'oo', 'oo-book': 'oo-book'}   # th as in bath, and th as in this
 
 def load(path):
     with tempfile.NamedTemporaryFile(suffix='.wav') as t:

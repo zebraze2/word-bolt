@@ -1,7 +1,9 @@
 import { WORDS, poolOf, swapsOf, swapWords, MIX_PICS, PAIRS, PAIR_PICS, pairOf, U_SWAPS, units, unitClip, wordSounds, SOUND_CLIPS, ZONES, ROBOTS, HAZARDS, CARDS, START_DECK, HEARTS, WORDS_PER_TURN, HAND_SIZE,
-  starsFor, clipsFor, CLIPS } from './data.js';
-import { BOLT, HEART, STAR, LOCK, botMarkup, CARD_ART, FX_ICON, PICS, heroMarkup, GEAR, SCENES, ITEMS, ITEM, COIN, BLASTERS, itemPic, TRICKS, topOf } from './art.js';
-import { initAudio, say as speak, stopVoice, sfx, wait as pause } from './audio.js';
+  starsFor, clipsFor, poolFor, CLIPS } from './data.js';
+import { TOWER, TOWER_WORDS, wordsUpTo } from './levels.js';
+import { nearWords, clusterWords, tooClose } from './near.js';
+import { BOLT, HEART, STAR, LOCK, botMarkup, CARD_ART, FX_ICON, PICS, heroMarkup, GEAR, SCENES, ITEMS, ITEM, COIN, BLASTERS, itemPic, TRICKS, topOf, LEAF_ATTACK } from './art.js';
+import { initAudio, dropAudio, say as speak, stopVoice, sfx, wait as pause } from './audio.js';
 
 const $ = s => document.querySelector(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -84,8 +86,14 @@ const badge = (v, id = '') => Array.isArray(v)
   : v.length === 1 || v === 'mix'
   ? `<span class="badge${v === 'mix' ? ' word' : ''}"${id && ` id="${id}"`} style="background:${v === 'mix' ? '#8B5CF6' : VCOLOR[v]}">${v}</span>`
   : `<span class="badge multi n${v.length}"${id && ` id="${id}"`}>${[...v].map(c => `<b style="background:${VCOLOR[c]}">${c}</b>`).join('')}</span>`;
+// the forest and oo floors: "-nd", "st-", or "oo" with a moon or a book to say which oo it is
+function zoneBadge(z, id = '') {
+  if (!TOWER.includes(z)) return badge(z.tiles || z.label, id);
+  const pics = { moon: ['moon'], book: ['book'], both: ['moon', 'book'] }[z.icon] || [];
+  return `<span class="badge multi tiles n${z.tiles.length}"${id && ` id="${id}"`}>${z.tiles.map((t, i) => `<b style="background:${z.color}">${t}${t === 'oo' && (z.icon !== 'both' || z.tiles[1] === 'oo') ? `<i>${PICS[pics[i]]}</i>` : ''}</b>`).join('')}</span>`;
+}
 function renderZoneBar(r) {
-  $('#zonebadge').outerHTML = badge(r.pairs || r.vowels || r.zone.label, 'zonebadge');
+  $('#zonebadge').outerHTML = TOWER.includes(r.zone) ? zoneBadge(r.zone, 'zonebadge') : badge(r.pairs || r.vowels || r.zone.label, 'zonebadge');
   $('#dots').innerHTML = r.zone.robots.map(x => `<i class="${x === r ? 'now' : beaten(x) ? 'done' : ''}"></i>`).join('');
   $('#botname').textContent = r.name;
 }
@@ -222,6 +230,26 @@ function pairQ(pairs, only) {
   return { target, choices: shuffle([target, ...others]) };
 }
 const PLAIN_SHARE = .35;
+// The longer words: the wrong choices are real words he can read that are one sound away (nest / net / best).
+// About a third of the time one of those is the answer instead, so he can't win by looking for the new spelling.
+function nearQ(r, only) {
+  const target = freshTarget(only || r.words), near = shuffle(nearWords(target, poolFor(r)).slice(0, 5));
+  // one wrong choice always tests the new part (hand / had), when there is such a word
+  const d = [pick(clusterWords(target, poolFor(r))) || near[0]];
+  for (const w of near) if (d.length < 2 && w !== d[0] && !tooClose(w, d[0])) d.push(w);
+  while (d.length < 2) { const w = pick(poolFor(r)); if (w !== target && !d.includes(w) && !tooClose(w, target) && !tooClose(w, d[0])) d.push(w); }
+  const choices = shuffle([target, ...d]);
+  if (!only && d[0] !== S.lastPlain && Math.random() < PLAIN_SHARE) { S.lastWord = S.lastPlain = d[0]; return { target: d[0], choices }; }
+  return { target, choices };
+}
+// words from earlier new floors, leaning toward the ones he has missed; on the very first, the two-letter sounds
+function nearReview(r) {
+  const i = TOWER.indexOf(r.zone);
+  if (!i) return pairQ([pick(Object.keys(PAIRS))]);
+  const score = w => { const s = save.words[w]; return s ? s.ok / s.n : .8; };
+  const old = shuffle(wordsUpTo(TOWER[i - 1].id).filter(w => !r.words.includes(w) && !S.used.includes(w))).slice(0, 5).sort((a, b) => score(a) - score(b));
+  return old.length ? nearQ(r, [old[0]]) : nearQ(r);
+}
 // asks a missed word again, whichever floor it came from
 const askBack = w => pairOf(w) ? pairQ([pairOf(w)]) : mixed(poolOf(w[1]));
 function picture(sets) {
@@ -251,7 +279,9 @@ function nextQuestion() {
   const back = due >= 0 ? S.retry.splice(due, 1)[0].word : null;
   S.forced = back;
   let q;
-  if (m === 'vowel' || m === 'final') {
+  if (m === 'near' || m === 'nearboss') {
+    q = back ? nearQ(r, [back]) : m === 'nearboss' && k % 3 === 2 ? picture(r.pics) : m === 'near' && k % REVIEW_EVERY === 3 ? nearReview(r) : nearQ(r);
+  } else if (m === 'vowel' || m === 'final') {
     q = m === 'final' && k % 3 === 2 && !back ? picture(MIX_PICS)
       : back && !swapWords(r.vowels).includes(back) ? mixed(poolOf(back[1])) : vowelMix(r.vowels);
   } else if (m === 'pair' || m === 'pairboss') {
@@ -286,6 +316,7 @@ function flySpark(fromEl) {
 
 const letters = w => units(w).map(ch => `<span class="l">${ch}</span>`).join('');
 async function soundOut(el, word) {
+  await live(initAudio(['w_' + word]));
   el.classList.add('teach');
   await say('p_sound');
   const ls = el.querySelectorAll('.l');
@@ -302,10 +333,11 @@ async function soundOut(el, word) {
 
 // The first two on each floor model the word: "mop … m … o … p … mop". No letters light up, so he still has to
 // match the sounds to the letters himself. After that he only hears the word; a miss still gets sounded out (soundOut).
-const sayWord = word => S.robot.soundsOut ? say('w_' + word, 800, ...wordSounds(word), 800, 'w_' + word, { gap: 450 }) : say('w_' + word);
+const sayWord = async word => { await live(initAudio(['w_' + word])); return S.robot.soundsOut ? say('w_' + word, 800, ...wordSounds(word), 800, 'w_' + word, { gap: 450 }) : say('w_' + word); };
 // a brand new sound: show it big, hear it, then hear it in a word
 async function teachSound(r) {
   const [u, word] = r.teach;
+  if (r.words) return teachBlend(u, word, r.longTalk);
   const box = $('#newsound');
   box.innerHTML = `<b>${u}</b>${PICS[word] ? `<span class="pic">${PICS[word]}</span>` : ''}<span class="w">${letters(word)}</span>`;
   box.hidden = false; sfx.boing();
@@ -315,6 +347,26 @@ async function teachSound(r) {
   await wait(400);
   box.classList.add('word'); lit(true);
   await say('w_' + word, 700, unitClip(u, word), 700, 'w_' + word);
+  await wait(500);
+  box.hidden = true; box.classList.remove('word');
+}
+
+// two sounds that go together: show them, say each one, then hear them in a word. oo is still one sound, said its own way.
+async function teachBlend(u, word, long) {
+  const box = $('#newsound'), us = units(u), all = units(word), at = all.findIndex((_, i) => us.every((x, k) => all[i + k] === x));
+  box.innerHTML = `<b>${letters(u)}</b>${PICS[word] ? `<span class="pic">${PICS[word]}</span>` : ''}<span class="w">${letters(word)}</span>`;
+  box.hidden = false; sfx.boing();
+  await live(initAudio(['w_' + word]));
+  const big = box.querySelectorAll('b .l'), small = box.querySelectorAll('.w .l');
+  if (long) await say('p_new_long');
+  const oo = u === 'oo';
+  await say(!oo ? 'p_new_blend' : unitClip(u, word) === 'ph_oo-book' && word === 'book' ? 'p_new_way' : 'p_new_pair');
+  for (let turn = 0; turn < 2; turn++) {
+    for (let i = 0; i < us.length; i++) { big[i].classList.add('on'); await say(unitClip(us[i], word)); await wait(oo ? 500 : 180); big[i].classList.remove('on'); }
+    await wait(350);
+  }
+  box.classList.add('word'); us.forEach((_, k) => small[at + k].classList.add('lit'));
+  await say('w_' + word, 700, ...us.map(x => unitClip(x, word)), 700, 'w_' + word, { gap: 250 });
   await wait(500);
   box.hidden = true; box.classList.remove('word');
 }
@@ -333,13 +385,15 @@ function recordAnswer(word, first, again) {
 
 function ask({ target, choices, pic, again }) {
   const box = $('#choices'), rw = $('#readword');
-  box.innerHTML = choices.map(w => `<button class="choice${pic ? ' pic' : choices.some(c => c.length > 3) ? ' long' : ''}" data-w="${w}">${pic ? PICS[w] : letters(w)}</button>`).join('');
+  box.innerHTML = choices.map(w => `<button class="choice${pic ? ' pic' : choices.some(c => c.length > 4) ? ' long xl' : choices.some(c => c.length > 3) ? ' long' : ''}" data-w="${w}">${pic ? PICS[w] : letters(w)}</button>`).join('');
   rw.hidden = !pic; $('#say').hidden = !!pic;
-  rw.classList.remove('teach'); rw.classList.toggle('long', target.length > 3);
+  rw.classList.remove('teach'); rw.classList.toggle('long', target.length > 3); rw.classList.toggle('xl', target.length > 4);
+  const ready = initAudio(choices.map(w => 'w_' + w));   // the longer words load as they come up
   if (pic) rw.innerHTML = letters(target);
   $('#charge').classList.remove('enter'); void box.offsetWidth; $('#charge').classList.add('enter');
   let missed = false;
   (async () => {
+    await live(ready);
     if (pic) { if (firstRead) { firstRead = false; await say('p_read'); } return; }
     if (firstFind) { firstFind = false; if (!await say('p_find')) return; await wait(200); }
     await sayWord(target);
@@ -488,8 +542,8 @@ async function robotPhase() {
   } else {
     const n = S.intent === 'z2' ? 2 : 1;
     await anim('#bot', 'windup', 500);
-    sfx.zap(); anim('#zap', 'on', 400);
-    await wait(300);
+    if (S.robot.zone.forest) { sfx.whoosh(); anim('#leafzap', 'on', 1000); await wait(550); sfx.splat(); }
+    else { sfx.zap(); anim('#zap', 'on', 400); await wait(300); }
     if (S.dodge) {
       await anim('#hero', 'hop', 700);
       say('p_dodged');
@@ -502,7 +556,7 @@ async function robotPhase() {
     if (does === 'mend' && S.botHp < S.robot.hp) {
       S.botHp = Math.min(S.robot.hp, S.botHp + 2); renderBotHp(); sfx.heal(); float('+2', 760, 120, '#1F9D6A'); await wait(800);
     } else if (does === 'sting') {
-      if (!S.told.ouch) { S.told.ouch = true; say({ oil: 'p_slip', bugs: 'p_sting', vines: 'p_ouch_vines' }[had]); }
+      if (!S.told.ouch) { S.told.ouch = true; say({ oil: 'p_slip', bugs: 'p_sting', vines: 'p_ouch_vines', nuts: 'p_ouch_nuts' }[had]); }
       await loseHearts(1);
     }
   }
@@ -529,7 +583,9 @@ async function battle(r) {
     const c = HAZARDS[i]?.card;
     if (c && !save.deck.includes(c)) { save.deck.push(c); persist(); }
   }
-  const loaded = initAudio([r.intro, ...clipsFor(r)]);
+  const need = [r.intro, ...clipsFor(r), ...Object.keys(CARDS).map(c => 'w_' + c)];
+  dropAudio(need);
+  const loaded = initAudio(need);
   Object.assign(S, { robot: r, hearts: HEARTS, botHp: r.hp, sparks: 0, deck: save.deck.slice(), draw: shuffle(save.deck.slice()), discard: [], hand: [],
     dodge: false, stun: false, hazard: null, told: {}, phase2: false, turn: 1, asked: 0, used: [], lastWord: null, stats: [], retry: [], forced: null });
   busy = false; $('#back').hidden = true;
@@ -652,7 +708,7 @@ function renderMap() {
   const big = openFloor || (now || ROBOTS.at(-1)).zone;
   $('#floors').innerHTML = ZONES.slice().reverse().map(z => {
     const open = z.robots.some(playable);
-    if (z !== big) return `<button class="floor small${open ? '' : ' locked'}" data-zone="${z.id}" aria-label="floor ${z.label}">${badge(z.tiles || z.label)}
+    if (z !== big) return `<button class="floor small${open ? '' : ' locked'}${TOWER.includes(z) ? ' tower' : ''}" style="--zc:${z.color}" data-zone="${z.id}" aria-label="floor ${z.label}">${zoneBadge(z)}
       <span class="minis">${z.robots.map(r => `<span class="${playable(r) ? '' : 'dark'}">${miniBot(r, beaten(r) ? 'done' : '')}</span>`).join('')}</span>${open ? '' : `<span class="lock">${LOCK}</span>`}</button>`;
     const slots = z.robots.map(r => {
       const state = beaten(r) ? 'done' : r === now ? 'now' : playable(r) ? 'open' : 'locked';
@@ -661,20 +717,21 @@ function renderMap() {
         ${miniBot(r, state)}${state === 'locked' ? `<span class="lk">${LOCK}</span>` : ''}${r.vowels && z.id === 'x' ? badge(r.vowels) : r.mode === 'pair' ? badge(r.pairs) : ''}
         <span class="st">${[0, 1, 2].map(i => STAR(i < st ? '#FFC531' : 'rgba(255,255,255,.25)')).join('')}</span></button>`;
     }).join('');
-    return `<div class="floor cur n${z.robots.length}${z.monsters ? ' monsters' : ''}">${badge(z.tiles || z.label)}<div class="slots">${slots}</div></div>`;
+    return `<div class="floor cur n${z.robots.length}${z.monsters ? ' monsters' : ''}${TOWER.includes(z) ? ' tower' : ''}" style="--zc:${z.color}">${zoneBadge(z)}<div class="slots">${slots}</div></div>`;
   }).join('');
   $('#closetBtn').innerHTML = `<span class="face">${heroSvg(save.wear)}</span>` + (shopReady() ? '<span class="new">★</span>' : '');
   $('#closetBtn').classList.toggle('ready', shopReady());
   $('#coinBadge').innerHTML = `${COIN}<b>${save.coins}</b>`;
-  $('#floors .cur').scrollIntoView({ block: 'nearest' });
+  $('#floors .cur').scrollIntoView({ block: openFloor ? 'nearest' : 'center' });
 }
 let onMap = null;
 async function openMap() {
   openFloor = null;
+  $('#map').hidden = false;   // shown first, so it can scroll to his floor
   renderMap();
-  $('#map').hidden = false;
   if (!save.sawMap) { save.sawMap = true; persist(); say('p_map'); }
   else if (nextRobot()?.id === 'u1' && !save.sawMonsters) { save.sawMonsters = true; persist(); say('p_monsters'); }
+  else if (nextRobot()?.id === TOWER[0].robots[0].id && !save.sawForest) { save.sawForest = true; persist(); say('p_forest'); }
   else if (save.newGear) say('p_newclothes');
   else if (shopReady() && !S.toldShop) { S.toldShop = true; say('p_canbuy'); }
   const r = await new Promise(res => { onMap = res; });
@@ -701,6 +758,7 @@ const wearing = it => save.wear[it.slot] === it.value || (it.value === true && s
 const shopReady = () => save.newGear || ITEMS.some(it => it.price && !owns(it) && it.price <= save.coins);
 const SLOT_ROWS = ['helmet', 'suit', 'gauntlet', 'cape', 'pet'];
 let tab = 'helmet';
+const TOWER_IDS = new Set(TOWER.flatMap(z => z.robots.map(r => r.id)));
 function renderCloset() {
   $('#closetTabs').innerHTML = SLOT_ROWS.map(slot => {
     const its = ITEMS.filter(it => it.slot === slot);
@@ -709,7 +767,9 @@ function renderCloset() {
   }).join('');
   $('#closetHero').innerHTML = heroSvg(save.wear);
   $('#closetCoins').innerHTML = `${COIN}<b>${save.coins}</b>`;
-  $('#closetItems').innerHTML = ITEMS.filter(it => it.slot === tab).sort((a, b) => owns(b) - owns(a)).map(it => {
+  // prizes from the new floors: only the next few he can win, or there would be dozens of locks
+  const ahead = ITEMS.filter(it => it.slot === tab && !owns(it) && TOWER_IDS.has(it.robot)).slice(3);
+  $('#closetItems').innerHTML = ITEMS.filter(it => it.slot === tab && !ahead.includes(it)).sort((a, b) => owns(b) - owns(a)).map(it => {
     const has = owns(it), can = it.price && it.price <= save.coins;
     const pic = itemPic(it);
     const cls = has ? (wearing(it) ? ' on' : '') : it.robot ? ' locked' : can ? ' buy' : ' poor';
@@ -742,6 +802,7 @@ $('#closetItems').addEventListener('click', async e => {
   sfx.win(); renderCloset();
   $(`#closetItems [data-id="${it.id}"]`)?.classList.add('bought');
   $('#closetHero svg')?.classList.add('gearhero');
+  await initAudio([it.clip]);
   await say(it.clip);
   busy = false;
 });
@@ -755,8 +816,8 @@ $('#logo').addEventListener('contextmenu', e => e.preventDefault());
 function openParent() {
   const rows = ROBOTS.map(r => {
     const st = save.stars[r.id] || 0;
-    const what = { first: 'First sound changes', last: 'Last sound changes', mixed: 'First or last changes', boss: 'Boss: mixed + read it yourself', vowel: 'Middle sound changes', final: 'Middle sound changes + read it yourself', umix: 'Middle sound changes: u against the others', pair: 'Two letters, one sound', pairboss: 'Boss: all of them + read it yourself' }[r.mode];
-    return `<tr><td>${r.name}</td><td>${[...(r.pairs || r.vowels || r.zone.id)].join(' · ')}</td><td>${what}</td><td>${st ? '★'.repeat(st) : '–'}</td><td>${beaten(r) ? 'Beaten' : `<button class="pwin" data-id="${r.id}">He beat this</button>`}</td></tr>`;
+    const what = { first: 'First sound changes', last: 'Last sound changes', mixed: 'First or last changes', boss: 'Boss: mixed + read it yourself', vowel: 'Middle sound changes', final: 'Middle sound changes + read it yourself', umix: 'Middle sound changes: u against the others', pair: 'Two letters, one sound', pairboss: 'Boss: all of them + read it yourself', near: 'Longer words: one sound changes', nearboss: 'Boss: all of them + read it yourself' }[r.mode];
+    return `<tr><td>${r.name}</td><td>${[...(r.tiles || r.pairs || r.vowels || r.zone.id)].join(' · ')}</td><td>${what}</td><td>${st ? '★'.repeat(st) : '–'}</td><td>${beaten(r) ? 'Beaten' : `<button class="pwin" data-id="${r.id}">He beat this</button>`}</td></tr>`;
   }).join('');
   const words = Object.entries(save.words).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n);
   const wrows = words.map(([w, s]) => {
@@ -788,13 +849,13 @@ function openParent() {
 $('#pclose').onclick = () => { $('#parent').hidden = true; };
 
 // ---------- start ----------
+$('#leafzap').innerHTML = LEAF_ATTACK;
 S.hearts = HEARTS; S.robot = goRobot(); S.botHp = S.robot.hp; S.turn = 1;
 setScene(S.robot); renderHero(); drawBot(S.robot); setBotLook('glitch'); renderZoneBar(S.robot); renderHearts(); renderBotHp(); renderSparks(); setIntent();
 $('#play').onclick = async () => {
   $('#play').disabled = true;
   // the talking and the letter sounds first; each robot's words load while its doors open
   await initAudio([...Object.keys(CLIPS).filter(c => c.startsWith('p_') && !/^p_(gear|buy|intro)_/.test(c)), ...Object.keys(CARDS).map(c => 'w_' + c), ...SOUND_CLIPS]);
-  initAudio(Object.keys(CLIPS));
   $('#overlay').hidden = true;
   const direct = ROBOTS.find(r => r.id === params.get('robot'));
   if (direct) { await battle(direct); }
@@ -802,7 +863,7 @@ $('#play').onclick = async () => {
 };
 // An iPad can keep the game open for days. When he comes back to it and there is a newer version, load it
 // (only from the title or the map, never in the middle of a fight).
-const FILES = ['js/game.js', 'js/data.js', 'index.html'];
+const FILES = ['js/game.js', 'js/data.js', 'js/levels.js', 'index.html'];
 const version = async () => (await Promise.all(FILES.map(async f => {
   const r = await fetch(f, { method: 'HEAD', cache: 'no-store' });
   if (!r.ok) throw 0;

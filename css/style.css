@@ -332,3 +332,34 @@ button{font:inherit;border:0;cursor:pointer;padding:0;background:none;color:inhe
 .floor.small .badge{--b:clamp(22px,3.1vh,34px)}
 .slot-bot svg.mini,.floor.n5 .slot-bot svg.mini{height:19vh}
 .slot-bot.boss svg.mini,.floor.n5 .slot-bot.boss svg.mini{height:23vh}
+
+/* the forest and the oo floors: 36 floors, so the tower scrolls and the rows are a comfortable size again */
+#floors{gap:.8vh}
+.floor.cur{height:40vh}
+.floor.small,.floor.small.locked{height:9vh;min-height:52px;border-bottom-width:.9vh;content-visibility:auto;contain-intrinsic-size:auto 9vh}
+.floor.small .badge{--b:clamp(38px,6.6vh,64px)}
+.slot-bot svg.mini,.floor.n5 .slot-bot svg.mini{height:24vh}
+.slot-bot.boss svg.mini,.floor.n5 .slot-bot.boss svg.mini{height:29vh}
+.floor.tower{background:color-mix(in srgb,var(--zc) 42%,transparent);border-bottom-color:color-mix(in srgb,var(--zc) 70%,#fff)}
+.badge.multi.tiles,.floor .badge.multi.tiles{width:calc(var(--b)*1.5);height:var(--b);grid-template-columns:1fr 1fr}
+.badge.multi.tiles.n1,.floor .badge.multi.tiles.n1{grid-template-columns:1fr}
+.badge.multi.tiles.n2,.floor .badge.multi.tiles.n2{height:calc(var(--b)*.7)}
+.badge.multi.tiles b{font-size:calc(var(--b)*.27);white-space:nowrap;position:relative}
+.badge.multi.tiles.n2 b{font-size:calc(var(--b)*.36)}
+.badge.multi.tiles.n1 b{font-size:calc(var(--b)*.62);display:flex;align-items:center;justify-content:center;gap:4px}
+.badge.multi.tiles i{display:block;width:calc(var(--b)*.5);height:calc(var(--b)*.5)}
+.badge.multi.tiles.n2 b:has(i){display:flex;align-items:center;justify-content:center;gap:2px}
+.badge.multi.tiles.n2 i{width:calc(var(--b)*.28);height:calc(var(--b)*.28)}
+.badge.multi.tiles i svg{width:100%;height:100%;display:block}
+#zonebadge.multi.tiles b{width:auto;padding:0 .5em;font-size:calc(var(--b)*.48);display:flex;align-items:center;gap:4px}
+#zonebadge.multi.tiles i{width:calc(var(--b)*.6);height:calc(var(--b)*.6)}
+.choice.long.xl,#readword.long.xl{font-size:clamp(40px,min(9.4vh,6.6vw),92px)}
+#newsound b .l{transition:transform .15s}#newsound b .l.on{transform:translateY(-1.6vh) scale(1.18)}
+#newsound b{display:flex;justify-content:center;align-items:center}
+/* leaves fly from the monster to the hero */
+#leafzap g{opacity:0;transform-box:fill-box;transform-origin:center}
+#leafzap.on g{animation:leaffly .62s ease-in both}
+@keyframes leaffly{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}55%{transform:translate(-230px,-46px) rotate(-260deg)}92%{opacity:1}100%{opacity:0;transform:translate(-440px,10px) rotate(-560deg)}}
+.maptop{padding-bottom:4.4vh}
+/* lots of clothes: the shelf scrolls under the tabs */
+#closetItems{height:62vh;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:1.4vh 1.4vh 3vh;margin:-1.4vh}

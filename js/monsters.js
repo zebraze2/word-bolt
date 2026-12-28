@@ -4,16 +4,16 @@ import { grad, floor, many, dots, cloud } from './worlds.js';
 // ---------- monsters ----------
 // Same 150 x 190 box as the robots, feet at y = 182. Each one has its own outline, so none of them look like a robot in a costume.
 // .glitch is the grumpy face and .heart the happy one; the game fades between them.
-const mirror = s => `${s}<g transform="translate(150,0) scale(-1,1)">${s}</g>`;
-const eye = (x, y, r, look = -2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + look}" cy="${y + 1}" r="${r * .52}" fill="#1D2433"/><circle cx="${x + look + r * .2}" cy="${y - r * .2}" r="${r * .18}" fill="#fff"/>`;
-const brow = (x1, y1, x2, y2, c) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`;
+export const mirror = s => `${s}<g transform="translate(150,0) scale(-1,1)">${s}</g>`;
+export const eye = (x, y, r, look = -2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + look}" cy="${y + 1}" r="${r * .52}" fill="#1D2433"/><circle cx="${x + look + r * .2}" cy="${y - r * .2}" r="${r * .18}" fill="#fff"/>`;
+export const brow = (x1, y1, x2, y2, c) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`;
 // grumpy: frown (or `sad`); happy: big smile and pink cheeks
-const face = (x, y, w, { brows = '', sad = '', happy = '', cheeks = w + 10 } = {}) => `
+export const face = (x, y, w, { brows = '', sad = '', happy = '', cheeks = w + 10 } = {}) => `
   <g class="glitch">${brows}${sad || `<path d="M${x - w} ${y + 9} Q${x} ${y - 9} ${x + w} ${y + 9}" stroke="#1D2433" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${x - w * .5} ${y + 2} l4 -11 6 9z" fill="#fff"/>`}</g>
   <g class="heart" opacity="0">${happy || `<path d="M${x - w} ${y - 4} Q${x} ${y + 2} ${x + w} ${y - 4} Q${x + w * .8} ${y + 20} ${x} ${y + 21} Q${x - w * .8} ${y + 20} ${x - w} ${y - 4}Z" fill="#7A1F3D"/><path d="M${x - w * .5} ${y + 15} Q${x} ${y + 5} ${x + w * .5} ${y + 15} Q${x} ${y + 24} ${x - w * .5} ${y + 15}Z" fill="#FF7BA0"/>`}
     <circle cx="${x - cheeks}" cy="${y - 5}" r="6.5" fill="#FF7BA0" opacity=".6"/><circle cx="${x + cheeks}" cy="${y - 5}" r="6.5" fill="#FF7BA0" opacity=".6"/></g>`;
 // a round, tufty outline
-const fluff = (cx, cy, rx, ry, n, d, c) => {
+export const fluff = (cx, cy, rx, ry, n, d, c) => {
   const p = i => [cx + Math.cos(i / n * Math.PI * 2) * rx, cy + Math.sin(i / n * Math.PI * 2) * ry];
   let s = '';
   for (let i = 0; i < n; i++) {
@@ -22,7 +22,7 @@ const fluff = (cx, cy, rx, ry, n, d, c) => {
   }
   return `<path d="${s}Z" fill="${c}"/>`;
 };
-const ground = (rx = 58) => `<ellipse cx="75" cy="182" rx="${rx}" ry="8" fill="#000" opacity=".14"/>`;
+export const ground = (rx = 58) => `<ellipse cx="75" cy="182" rx="${rx}" ry="8" fill="#000" opacity=".14"/>`;
 
 const MONSTERS = {
   // one-eyed pink furball
@@ -315,7 +315,7 @@ export const MONSTER_SCENES = {
 };
 
 // ---------- word pictures (100 x 100) ----------
-const pic = s => `<svg viewBox="0 0 100 100">${s}</svg>`;
+export const pic = s => `<svg viewBox="0 0 100 100">${s}</svg>`;
 export const MONSTER_PICS = {
   shed: pic('<rect x="16" y="42" width="68" height="50" fill="#B9753C"/><path d="M33 42 V92 M67 42 V92" stroke="#8A5A34" stroke-width="3"/><path d="M6 46 L50 12 L94 46Z" fill="#E2483D"/><path d="M50 12 L94 46 H80Z" fill="#B5302A"/><rect x="37" y="54" width="26" height="38" fill="#7A4A24"/><path d="M37 54 L63 92 M63 54 L37 92" stroke="#E8C08A" stroke-width="4"/><path d="M88 92 V52 M82 52 h12 l-1 -12 M88 52 v-12 M83 52 l0 -12" stroke="#5C6B85" stroke-width="4" fill="none" stroke-linecap="round"/>'),
   path: pic('<rect x="4" y="4" width="92" height="92" rx="10" fill="#8FD36A"/><path d="M34 96 C26 72 66 66 56 46 C48 32 44 24 50 6 H60 C58 24 66 32 74 44 C88 68 60 74 74 96Z" fill="#E8C08A"/><g fill="#C99A5E"><circle cx="50" cy="86" r="4"/><circle cx="60" cy="70" r="3"/><circle cx="66" cy="50" r="4"/><circle cx="56" cy="30" r="3"/></g><g fill="#2F8F52"><circle cx="20" cy="30" r="12"/><circle cx="30" cy="38" r="9"/><circle cx="84" cy="22" r="10"/></g><g fill="#FF7BA0"><circle cx="18" cy="70" r="5"/><circle cx="86" cy="74" r="5"/></g>'),
