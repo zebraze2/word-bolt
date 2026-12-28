@@ -324,3 +324,11 @@ button{font:inherit;border:0;cursor:pointer;padding:0;background:none;color:inhe
 .floor.small,.floor.small.locked{height:4.8vh;min-height:36px}
 .floor.small .badge{--b:clamp(26px,3.7vh,40px)}
 #pbody .pwin{padding:6px 12px;border-radius:9px;background:#E4ECFA;color:#1A47B0;font-weight:700}
+
+/* a floor per sound: twelve floors, three wide slots on the short ones */
+#floors{gap:.4vh;padding-bottom:1.6vh}
+.floor.cur{height:33vh}
+.floor.small,.floor.small.locked{height:4vh;min-height:29px;border-bottom-width:.6vh}
+.floor.small .badge{--b:clamp(22px,3.1vh,34px)}
+.slot-bot svg.mini,.floor.n5 .slot-bot svg.mini{height:19vh}
+.slot-bot.boss svg.mini,.floor.n5 .slot-bot.boss svg.mini{height:23vh}
